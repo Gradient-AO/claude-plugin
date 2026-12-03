@@ -50,7 +50,7 @@ def contract_manifest():
         set_counts
         == {
             "standard": 3,
-            "full": 29,
+            "full": 33,
             "optional": 4,
             "construction-private-markets": 1,
             "portfolio-import-governed": 11,
@@ -62,10 +62,10 @@ def contract_manifest():
     normalized_setup_guidance = " ".join(setup_guidance.split())
     normalized_contract_guidance = " ".join(contract_guidance.split())
     check(
-        "33 active Core read calls, or 44" in normalized_setup_guidance
+        "37 active Core read calls, or 48" in normalized_setup_guidance
         and "optional PME diagnostics adds four calls"
         in normalized_setup_guidance
-        and "`full`: 29 additional Core reads" in normalized_contract_guidance
+        and "`full`: 33 additional Core reads" in normalized_contract_guidance
         and "`optional`: 4 private-markets PME diagnostics"
         in normalized_contract_guidance,
         "setup probe counts are derived from the active contract manifest",
@@ -131,6 +131,7 @@ def contract_manifest():
     expected_provenance = {
         "portfolio_policy": ("user", "policy_targets"),
         "portfolio_ex_ante_attribution": ("user", "current_actual"),
+        "portfolio_ex_ante_attribution_cma_implied": ("cma_implied", "current_actual"),
         "cma_portfolio_analytics": ("cma_implied", "policy_targets"),
     }
     check(
@@ -361,19 +362,30 @@ def contract_manifest():
         minimum["required_response_field_paths"]["build_strategy_lab_session"]
     )
     expected_session = by_id["strategy_expected_statistics_session"]
+    expected_stats = by_id["strategy_expected_statistics"]
     date_session = by_id["strategy_date_windows_session"]
     check(
         "provenance.builder" not in build_paths
         and all(
             "provenance.builder" not in probe.get("required", [])
             and "provenance.builder" not in probe.get("equals", {})
+            and probe.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
             for probe in (expected_session, date_session)
         )
         and expected_session["args"]
         == {"domain": "expected-statistics", "demo_set_id": "strategy_lab_core"}
         and date_session["args"]
-        == {"domain": "date-windows", "demo_set_id": "strategy_lab_core"},
-        "minimum Strategy Lab session probes omit unsupported builder provenance",
+        == {"domain": "date-windows", "demo_set_id": "strategy_lab_core"}
+        and expected_stats["depends_on"] == ["strategy_expected_statistics_session"]
+        and expected_stats.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
+        and "cross_sectional_stats.grand_sharpe_ratio" in expected_stats.get("required", []),
+        "minimum Strategy Lab session and expected-statistics probes assert illustrative provenance",
+    )
+    check(
+        by_id["cma_regime"]["args"].get("view") == "regime"
+        and by_id["portfolio_ex_ante_attribution_cma_implied"]["args"].get("return_source") == "cma_implied"
+        and by_id["public_equity_peer_comparison"]["args"].get("view") == "peer_comparison",
+        "setup probes cover CMA regime, CMA-implied attribution, and peer comparison views",
     )
 
     pme_probe_ids = {
@@ -697,11 +709,77 @@ def contract_checker():
         )
         check(
             mode_ready.returncode == 0
-            and "PASS mode test-skill.test-mode" in mode_ready.stdout,
-            "mode checker accepts an available mode-scoped tool",
+            and "PASS mode test-skill.test-mode" in mode_ready.stdout
+            and "capability-only check, 1 runtime probes unverified" in mode_ready.stdout,
+            "mode checker labels capability-only checks without runtime probe responses",
         )
         check(
             mode_unavailable.returncode == 1
             and "missing required tools preview_tool" in mode_unavailable.stdout,
             "mode checker isolates an unavailable mode-scoped tool",
+        )
+        (temp / "preview.json").write_text(
+            json.dumps({"receipt_id": "receipt", "dry_run": True, "committed": False}),
+            encoding="utf-8",
+        )
+        mode_runtime_ready = run(
+            "--validate-mode",
+            contract_path,
+            "test-skill",
+            "test-mode",
+            capabilities_path,
+            temp,
+        )
+        check(
+            mode_runtime_ready.returncode == 0
+            and "1 runtime probes verified" in mode_runtime_ready.stdout,
+            "mode checker verifies required runtime probes when response directory is supplied",
+        )
+        (temp / "preview.json").write_text(
+            json.dumps({
+                "error": {
+                    "code": "backend_unavailable",
+                    "http_status": 500,
+                }
+            }),
+            encoding="utf-8",
+        )
+        mode_runtime_failed = run(
+            "--validate-mode",
+            contract_path,
+            "test-skill",
+            "test-mode",
+            capabilities_path,
+            temp,
+        )
+        check(
+            mode_runtime_failed.returncode == 1
+            and "failed required runtime probes" in mode_runtime_failed.stdout
+            and "error backend_unavailable http 500" in mode_runtime_failed.stdout,
+            "mode checker fails when a required runtime probe fails despite available tool capability",
+        )
+        live_provenance_path = temp / "live-strategy.json"
+        live_provenance_path.write_text(
+            json.dumps({
+                "domain": "expected-statistics",
+                "rows": [{"expected_return": 0.08, "expected_volatility": 0.12}],
+                "cross_sectional_stats": {"grand_sharpe_ratio": 0.45},
+                "provenance": {
+                    "as_of": "2026-11-30",
+                    "data_scope": {"kind": "live", "label": "Live"},
+                },
+                "validation": {"status": "passed"},
+            }),
+            encoding="utf-8",
+        )
+        live_provenance_check = run(
+            CONTRACTS,
+            "strategy_expected_statistics",
+            live_provenance_path,
+        )
+        check(
+            live_provenance_check.returncode == 1
+            and "provenance.data_scope.kind expected 'illustrative', got 'live'"
+            in live_provenance_check.stdout,
+            "contract checker rejects Strategy Lab demo output mislabeled as live",
         )

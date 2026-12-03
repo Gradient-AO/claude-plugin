@@ -7,7 +7,7 @@ catalog at `${CLAUDE_PLUGIN_ROOT}/shared/public-tools.json`.
 ## Probe sets
 
 - `standard`: 3 Core readiness reads.
-- `full`: 29 additional Core reads.
+- `full`: 33 additional Core reads.
 - `optional`: 4 private-markets PME diagnostics that are outside minimum
   readiness and are not run by default.
 - `construction-private-markets`: 1 mode-specific holdings read.
@@ -23,6 +23,8 @@ returns explicit fields:
 - `portfolio_policy`: `return_source=user`,
   `weight_basis=policy_targets`;
 - `portfolio_ex_ante_attribution`: `return_source=user`,
+  `weight_basis=current_actual`;
+- `portfolio_ex_ante_attribution_cma_implied`: `return_source=cma_implied`,
   `weight_basis=current_actual`;
 - CMA `portfolio_analytics`: `return_source=cma_implied`,
   `weight_basis=policy_targets` for the governed policy-weight probe.
@@ -42,6 +44,12 @@ Validate each saved response with:
 
 ```text
 python <skill>/scripts/check_contract.py <contracts.json> <probe_id> <response.json>
+```
+
+Validate mode-specific requirements (capability-only without `response-directory`, or runtime-verified when `response-directory` is supplied) with:
+
+```text
+python <skill>/scripts/check_contract.py --validate-mode <contracts.json> <skill> <mode> <capabilities.json> [<response-directory>]
 ```
 
 Record pass, fail, or not run with error code, HTTP status, request ID, and

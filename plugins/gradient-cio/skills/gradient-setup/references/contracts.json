@@ -16,8 +16,10 @@
       "get_portfolio_historical_returns",
       "get_portfolio_structure",
       "get_private_markets_holdings",
+      "get_public_equity_fundamentals",
       "list_organizations",
-      "list_portfolios"
+      "list_portfolios",
+      "run_strategy_lab_expected_statistics"
     ],
     "required_response_field_paths": {
       "build_strategy_lab_session": [
@@ -174,6 +176,12 @@
         "aggregates.coverage.status",
         "methodology"
       ],
+      "get_public_equity_fundamentals": [
+        "status",
+        "issuer.symbol",
+        "peers",
+        "peer_metric_context"
+      ],
       "list_organizations": [
         "organizations[0].id",
         "organizations[0].licensed_modules"
@@ -182,6 +190,14 @@
         "portfolios[0].portfolio_id",
         "portfolios[0].canonical_default",
         "total_count"
+      ],
+      "run_strategy_lab_expected_statistics": [
+        "domain",
+        "rows",
+        "rows[0].expected_return",
+        "rows[0].expected_volatility",
+        "cross_sectional_stats.grand_sharpe_ratio",
+        "provenance.data_scope.kind"
       ]
     },
     "required_probe_ids": [
@@ -197,6 +213,7 @@
       "portfolio_returns_rolling",
       "portfolio_attribution",
       "portfolio_ex_ante_attribution",
+      "portfolio_ex_ante_attribution_cma_implied",
       "portfolio_factor_currency",
       "portfolio_risk_contribution",
       "portfolio_commitment_analytics",
@@ -206,11 +223,14 @@
       "grip_index",
       "cma_baseline",
       "cma_correlations_full_matrix",
+      "cma_regime",
       "cma_portfolio_analytics",
       "cma_allocation_frontier",
       "cma_allocation_regimes",
+      "public_equity_peer_comparison",
       "strategy_benchmarks",
       "strategy_expected_statistics_session",
+      "strategy_expected_statistics",
       "strategy_date_windows_session",
       "grip_cma_statistics"
     ]
@@ -745,6 +765,35 @@
         "batch_consistency.single_assumption_set": true,
         "batch_consistency.single_currency_projection": true,
         "batch_consistency.single_factor_order": true
+      }
+    },
+    {
+      "id": "cma_regime",
+      "set": "full",
+      "tool": "get_capital_market_assumptions",
+      "args": {
+        "view": "regime",
+        "regimes": [
+          "CONTRACTION"
+        ],
+        "slices": [
+          "factor_adjustments",
+          "correlations"
+        ],
+        "envelope": "compact"
+      },
+      "required": [
+        "view",
+        "regimes",
+        "slices.factor_adjustments",
+        "slices.correlations",
+        "regime_adjusted_contexts[0].regime_id",
+        "regime_adjusted_contexts[0].factor_statistics",
+        "regime_adjusted_contexts[0].correlation_matrix.validation"
+      ],
+      "equals": {
+        "view": "regime",
+        "regime_adjusted_contexts[0].regime_id": "CONTRACTION"
       }
     },
     {
@@ -1312,6 +1361,91 @@
       }
     },
     {
+      "id": "portfolio_ex_ante_attribution_cma_implied",
+      "set": "full",
+      "tool": "get_portfolio_ex_ante_attribution",
+      "depends_on": [
+        "sample_portfolio"
+      ],
+      "args": {
+        "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
+        "benchmark_role": "policy",
+        "parent_allocation_id": "root",
+        "return_source": "cma_implied",
+        "sections": [
+          "summary",
+          "segments",
+          "diagnostics"
+        ]
+      },
+      "required": [
+        "portfolio.portfolio_id",
+        "portfolio.record_kind",
+        "coverage.status",
+        "method.name",
+        "method.model",
+        "method.interaction",
+        "method.linking",
+        "method.formula_version",
+        "horizon.horizon_years",
+        "basis.portfolio_weight_basis",
+        "basis.benchmark_weight_basis",
+        "basis.return_basis",
+        "currency.calculation_currency",
+        "assumptions.portfolio_return_source",
+        "assumptions.benchmark_return_source",
+        "assumptions.regime_kind",
+        "assumptions.regime_label",
+        "summary.total_attribution",
+        "residual.within_tolerance",
+        "segments[0].total_effect",
+        "diagnostics"
+      ],
+      "equals": {
+        "portfolio.record_kind": "example",
+        "coverage.status": "available",
+        "method.name": "ex_ante_brinson_fachler",
+        "method.model": "brinson_fachler",
+        "method.interaction": "reported_separately",
+        "method.linking": "none_single_period",
+        "method.formula_version": "1.0.0",
+        "assumptions.portfolio_return_source": "cma_implied",
+        "assumptions.benchmark_return_source": "cma_implied",
+        "assumptions.regime_kind": "cma_release",
+        "assumptions.regime_label": "Governed CMA release",
+        "residual.within_tolerance": true
+      },
+      "expected_return_provenance": {
+        "return_source": "cma_implied",
+        "weight_basis": "current_actual",
+        "basis": "inferred_from_tool_until_mcp_fields_ship"
+      }
+    },
+    {
+      "id": "public_equity_peer_comparison",
+      "set": "full",
+      "tool": "get_public_equity_fundamentals",
+      "args": {
+        "view": "peer_comparison",
+        "symbol": "AAPL",
+        "peer_set": [
+          "MSFT",
+          "GOOGL"
+        ],
+        "research_depth": "quick",
+        "filing_periods": 1
+      },
+      "required": [
+        "status",
+        "issuer.symbol",
+        "peers",
+        "peer_metric_context"
+      ],
+      "equals": {
+        "issuer.symbol": "AAPL"
+      }
+    },
+    {
       "id": "strategy_benchmarks",
       "set": "full",
       "tool": "get_benchmarks",
@@ -1348,7 +1482,8 @@
         "status",
         "domain",
         "strategy_lab_session",
-        "coverage.status"
+        "coverage.status",
+        "provenance.data_scope.kind"
       ],
       "non_null": [
         "strategy_lab_session"
@@ -1356,7 +1491,36 @@
       "equals": {
         "status": "available",
         "domain": "expected-statistics",
-        "coverage.status": "available"
+        "coverage.status": "available",
+        "provenance.data_scope.kind": "illustrative"
+      }
+    },
+    {
+      "id": "strategy_expected_statistics",
+      "set": "full",
+      "tool": "run_strategy_lab_expected_statistics",
+      "depends_on": [
+        "strategy_expected_statistics_session"
+      ],
+      "args": {
+        "strategy_lab_session": "<strategy_expected_statistics_session:strategy_lab_session>"
+      },
+      "required": [
+        "domain",
+        "rows",
+        "rows[0].expected_return",
+        "rows[0].expected_volatility",
+        "cross_sectional_stats.grand_sharpe_ratio",
+        "provenance.data_scope.kind"
+      ],
+      "non_null": [
+        "rows[0].expected_return",
+        "rows[0].expected_volatility",
+        "cross_sectional_stats.grand_sharpe_ratio"
+      ],
+      "equals": {
+        "domain": "expected-statistics",
+        "provenance.data_scope.kind": "illustrative"
       }
     },
     {
@@ -1550,7 +1714,8 @@
         "status",
         "domain",
         "strategy_lab_session",
-        "coverage.status"
+        "coverage.status",
+        "provenance.data_scope.kind"
       ],
       "non_null": [
         "strategy_lab_session"
@@ -1558,7 +1723,8 @@
       "equals": {
         "status": "available",
         "domain": "date-windows",
-        "coverage.status": "available"
+        "coverage.status": "available",
+        "provenance.data_scope.kind": "illustrative"
       }
     },
     {
