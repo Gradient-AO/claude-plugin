@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.14.2
+- Added a `get_gradient_capabilities` OAuth scope preflight for `portfolio:import` in governed portfolio import before calling import tools.
+- Extended setup readiness contract checks to assert `demo_set.manager_fund_series[0].get_return_series_query` alongside `series_id`.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.14.1
 - Updated public Gradient CIO links to the current website, Claude setup guide, platform overview, privacy policy, terms, and security pages.
 - Client update: `/plugin marketplace update gradientcio`

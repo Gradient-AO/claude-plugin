@@ -48,6 +48,7 @@
         "benchmarks[0].evidence.stated_assumptions_validation.status",
         "demo_set.demo_set_id",
         "demo_set.manager_fund_series[0].series_id",
+        "demo_set.manager_fund_series[0].get_return_series_query",
         "total_count"
       ],
       "get_capital_market_assumptions": [
@@ -1324,6 +1325,7 @@
         "benchmarks[0].evidence.stated_assumptions_validation.status",
         "demo_set.demo_set_id",
         "demo_set.manager_fund_series[0].series_id",
+        "demo_set.manager_fund_series[0].get_return_series_query",
         "demo_set.benchmark_series[0].series_id",
         "total_count"
       ],
