@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.15.0
+- Hardened `gradient-setup` readiness checks and shared MCP evidence contracts to surface `validation.display_label` (`Note` for advisory checks, `Passed with notes` for `passed_with_warnings`), CMA `quality_receipt` status and governance flags, risk-free anchor provenance, and `organization_context` selection basis.
+- Documented `firmFundDiligence` commercial entitlement vs product hold (`manager_diligence_product_hold`), opt-in `portfolio:import` OAuth scope guidance, and `detail: "full"` bounded `tools` requirements in setup and skill requirements.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.14.3
 - Separated capability checks from runtime probe verification in `gradient-setup`, adding runtime probes for Strategy Lab expected statistics (`build-then-run`), CMA regime compact delivery, CMA-implied ex ante attribution, and public-equity peer comparison.
 - Enforced illustrative data-scope provenance assertions on Strategy Lab demo session probes and documented OAuth scope, PME exposure readiness, and illustrative vs live manager series boundaries in skill requirements.
