@@ -1,6 +1,6 @@
 ---
 name: gradient-odd-ddq-reconcile
-description: "Create a DDQ reconciliation report against Form ADV evidence. Triggers: 'reconcile this DDQ', 'verify questionnaire answers', 'check DDQ discrepancies'. For a full operational review use gradient-odd-report."
+description: "[Paused — operational diligence on hold] Create a DDQ reconciliation report against Form ADV evidence. For connection readiness use gradient-setup."
 metadata:
   version: "5.8.0"
   style_contract: "2.3.0"

@@ -63,15 +63,29 @@ def catalog_routing_checks():
         chat_only = fm.get("delivery") == "chat"
         canvas_output = fm.get("output") == "canvas"
         alias = fm.get("status") == "alias"
+        status = fm.get("status", "")
         check(bool(description), f"{s.name}: has description")
         check(
             len(description) <= 300,
             f"{s.name}: description at most 300 characters ({len(description)})",
         )
-        check(
-            description.startswith(("Create ", "Produce ", "Build ", "Check ", "Browse ", "Route ")),
-            f"{s.name}: description starts with its output",
-        )
+        if status == "paused":
+            check(
+                description.startswith("[Paused — operational diligence on hold] ")
+                and "Triggers:" not in description,
+                f"{s.name}: paused description has [Paused] prefix and no active Triggers",
+            )
+        elif status == "blocked":
+            check(
+                description.startswith("[Blocked — see gradient-setup] ")
+                and "Triggers:" not in description,
+                f"{s.name}: blocked description has [Blocked] prefix and no active Triggers",
+            )
+        else:
+            check(
+                description.startswith(("Create ", "Produce ", "Build ", "Check ", "Browse ", "Route ")),
+                f"{s.name}: description starts with its output",
+            )
         check(
             any(marker in description for marker in ("Triggers:", "Use for ", "Use when ", "For ")),
             f"{s.name}: description includes trigger or routing language",
@@ -275,12 +289,44 @@ def catalog_routing_checks():
     routing_fixtures = json.loads(
         (FIX / "skill-routing.json").read_text(encoding="utf-8")
     )
+    active_skill_names = {
+        name
+        for name, fm in frontmatter_by_name.items()
+        if fm.get("status") == "core"
+    }
+    inactive_skill_names = {
+        name
+        for name, fm in frontmatter_by_name.items()
+        if fm.get("status") in {"paused", "blocked"}
+    }
     routing_errors = []
     for fixture in routing_fixtures:
-        expected = fixture["expected"]
-        rejected = fixture["not"]
+        expected = fixture.get("expected")
+        rejected = fixture.get("not")
+        rejected_names = (
+            [str(item) for item in rejected]
+            if isinstance(rejected, list)
+            else ([str(rejected)] if rejected else [])
+        )
+        if any(name not in descriptions_by_name for name in rejected_names):
+            routing_errors.append(f"{fixture.get('prompt')}: unknown rejected skill {rejected_names}")
+            continue
+        if expected is None or expected == "NO_MATCH":
+            for forbidden in fixture.get("forbidden_terms", []):
+                for target in rejected_names:
+                    target_desc = descriptions_by_name.get(target, "")
+                    if forbidden.casefold() in target_desc.casefold():
+                        routing_errors.append(
+                            f"{target}: still advertises forbidden trigger {forbidden!r}"
+                        )
+            continue
+        if expected in inactive_skill_names:
+            routing_errors.append(
+                f"{expected}: paused/blocked skill must not be an expected active route"
+            )
+            continue
         description = descriptions_by_name.get(expected, "")
-        if expected not in descriptions_by_name or rejected not in descriptions_by_name:
+        if expected not in descriptions_by_name:
             routing_errors.append(f"{expected}: missing route skill")
             continue
         missing_terms = [
@@ -292,16 +338,16 @@ def catalog_routing_checks():
             routing_errors.append(f"{expected}: missing {missing_terms}")
     check(
         not routing_errors,
-        "ambiguous IDD and ODD prompts have explicit description routes"
+        "ambiguous IDD, ODD and non-routable prompts have explicit description boundaries"
         + (f": {routing_errors}" if routing_errors else ""),
     )
     routing_counts = {
         name: sum(item.get("expected") == name for item in routing_fixtures)
-        for name in descriptions_by_name
+        for name in active_skill_names
     }
     check(
         all(count >= 5 for count in routing_counts.values()),
-        "routing fixtures include at least five prompts per skill"
+        "routing fixtures include at least five prompts per active core skill"
         + (
             f": {routing_counts}"
             if any(count < 5 for count in routing_counts.values())

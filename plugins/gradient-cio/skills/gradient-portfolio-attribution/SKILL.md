@@ -1,6 +1,6 @@
 ---
 name: gradient-portfolio-attribution
-description: "Create single-lane or multi-lane portfolio attribution reports for one saved portfolio. Triggers: 'prepare an attribution report', 'run Brinson analysis', 'show sources of active return', 'compare historical and ex ante attribution', 'show persistent attribution sources'."
+description: "Create single-lane or multi-lane portfolio attribution reports for one saved portfolio. Triggers: 'prepare an attribution report', 'run Brinson analysis', 'show sources of active return', 'compare historical and ex ante attribution'."
 metadata:
   version: "6.0.0"
   style_contract: "2.3.0"
@@ -28,6 +28,8 @@ public mode:
 |---|---|---|
 | `single` | Explain historical and governed ex ante sources of return in a focused report | `references/modes/single.md` |
 | `compare-lanes` | Compare compatible historical, ex ante and capability-gated simulated attribution lanes | `references/modes/compare-lanes.md` |
+
+`compare-lanes` always runs in `fallback` until the server exposes the planned cross-lane comparison and simulation tools; do not claim persistent attribution sources from fallback results.
 
 Do not combine public modes in one report. Read
 `${CLAUDE_PLUGIN_ROOT}/shared/contracts/portfolio-attribution.md`,

@@ -1,6 +1,6 @@
 ---
 name: gradient-odd-manager-monitor
-description: "Create a monitoring digest or triage a diligence roster. Triggers: 'prepare the weekly manager digest', 'show roster changes', 'review manager alerts', 'triage the manager roster'. For a full operational review use gradient-odd-report."
+description: "[Paused — operational diligence on hold] Create a monitoring digest or triage a diligence roster. For connection readiness use gradient-setup."
 metadata:
   version: "5.8.0"
   style_contract: "2.3.0"

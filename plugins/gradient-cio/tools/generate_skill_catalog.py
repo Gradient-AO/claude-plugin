@@ -127,6 +127,25 @@ def grouped_items(
     return grouped
 
 
+def scope_requirement_label(oauth_scopes: str) -> str:
+    """Render an user-facing scope requirement badge from metadata.oauth_scopes."""
+    scopes = [scope.strip() for scope in oauth_scopes.split(",") if scope.strip()]
+    if not scopes:
+        return ""
+    if scopes == ["portfolio:import"]:
+        return "Requires import scope (`portfolio:import`)"
+    joined = ", ".join(f"`{scope}`" for scope in scopes)
+    return f"Requires OAuth scope {joined}"
+
+
+def readme_modules_cell(item: dict[str, str]) -> str:
+    """Format the README Modules column, including any OAuth scope gate."""
+    scope_label = scope_requirement_label(item.get("oauth_scopes", ""))
+    if not scope_label:
+        return item["modules"]
+    return f"{item['modules']} ({scope_label})"
+
+
 def readme_catalog(items: dict[str, dict[str, str]]) -> str:
     """Build the grouped README catalog from frontmatter descriptions."""
     lines = [
@@ -145,7 +164,7 @@ def readme_catalog(items: dict[str, dict[str, str]]) -> str:
             "|---|---|---|",
         ))
         lines.extend(
-            f"| `{name}` | {item['description']} | {item['modules']} |"
+            f"| `{name}` | {item['description']} | {readme_modules_cell(item)} |"
             for name, item in rows
         )
         lines.append("")
@@ -190,7 +209,7 @@ def menu_catalog(items: dict[str, dict[str, str]]) -> str:
                     else ""
                 )
                 + (
-                    f" [Scope: {item['oauth_scopes']}]"
+                    f" [{scope_requirement_label(item['oauth_scopes'])}]"
                     if item.get("oauth_scopes")
                     else ""
                 )

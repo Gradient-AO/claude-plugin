@@ -39,7 +39,7 @@ Example: “Show the GradientCIO workflow menu.”
 - `/gradient-cio:gradient-portfolio-attribution` — Explain portfolio attribution or compare compatible historical and ex ante lanes. Next: gradient-portfolio-review, gradient-decision-ic-memo, gradient-allocation-study.
 - `/gradient-cio:gradient-allocation-study` — Study total-plan and sleeve allocation choices. Next: gradient-decision-ic-memo.
 - `/gradient-cio:gradient-liquidity-pacing` — Assess liquidity tiers, commitments, pacing and capital-call coverage. Next: gradient-decision-ic-memo.
-- `/gradient-cio:gradient-portfolio-import` [Scope: portfolio:import] — Stage governed portfolio records for Gradient UI review or exact-preview confirmation. Next: gradient-portfolio-review.
+- `/gradient-cio:gradient-portfolio-import` [Requires import scope (`portfolio:import`)] — Stage governed portfolio records for Gradient UI review or exact-preview confirmation. Next: gradient-portfolio-review.
 
 Example: “Review our total portfolio for the quarter.”
 
@@ -64,7 +64,7 @@ Example: “Assess this manager against its benchmark.”
 Example: “Create a Portfolio Lens Quick Take on a global 60/40.”
 
 ## Blocked
-- `/gradient-cio:gradient-manager-evaluation` — Public selected manager return-series IDs are not accessible.
+- `/gradient-cio:gradient-manager-evaluation` — Public selected manager return-series IDs are not accessible (get_return_series reads illustrative demo_set series only; named client and candidate manager series are not exposed).
 
 Example: “Show workflows waiting on connector support.”
 

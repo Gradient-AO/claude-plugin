@@ -1,9 +1,15 @@
 # Skill requirements (tools and modules)
 
 Use with `get_gradient_capabilities` to rate each skill. "Required" tools must be entitled, available and healthy
-for **Ready**. Missing optional tools that extend the skill give **Partial**. An unavailable required tool gives
-**Not ready** with the returned error code, HTTP status and request ID. A required tool that is not entitled
-gives **Not licensed**: name the module.
+for **Ready**. Missing optional tools that extend the skill give **Partial**. When `availability_reason` is
+`manager_diligence_product_hold` or `support_policy` marks `manager-diligence` as `held`, rate the workflow
+**Paused by product policy** (`Not assessed — operational diligence paused`), even when `entitled` is true and
+`available` is false; never rate a held capability **Not licensed**. When `entitled` is true and `available` is
+false because `scoped` is false, `missing_oauth_scopes` is non-empty, or `availability_reason` is
+`oauth_scope_required`, rate **Not ready — missing OAuth scope** and name the scope to grant on reconnect
+(summary rows may omit `availability_reason`, so check `missing_oauth_scopes` directly). An unavailable required
+tool otherwise gives **Not ready** with the returned error code, HTTP status and request ID. A required tool that
+is not entitled gives **Not licensed**: name the module.
 
 Modules (from `list_organizations.licensed_modules` and `capabilities`): `firmFundDiligence`, `research`,
 `macroDesk`, `gradientSignals`, `portfolio`, `strategyLab`.
@@ -31,9 +37,9 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 | Core | gradient-allocation-study | Total-plan or sleeve allocation study | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | get_private_markets_holdings, get_cma_consensus_check, list_assumption_sets, run_strategy_lab_simulation, run_strategy_lab_expected_statistics, run_strategy_lab_diversification, get_strategy_lab_saved_scenarios, compare_strategy_lab_saved_scenarios, save_strategy_lab_scenario | portfolio, research |
 | Core | gradient-liquidity-pacing | 6–10 page liquidity and pacing PDF | check_portfolio_policy, get_portfolio_exposure, get_private_markets_holdings, get_capital_market_assumptions | — | portfolio |
 | Core | gradient-decision-ic-memo | IC memo PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | Strategy Lab supplement (`get_return_series`, `run_strategy_lab_expected_statistics`, `run_strategy_lab_relative_return`, `run_strategy_lab_date_window_robustness`, `analyze_strategy_lab_compare`); missing makes the memo Partial | portfolio, research |
-| Blocked | gradient-manager-evaluation | Single, fit or named-manager comparison PDF | — | — | Blocked until public selected return-series IDs are accessible |
+| Blocked | gradient-manager-evaluation | Single, fit or named-manager comparison PDF | — | — | Blocked until public selected return-series IDs are accessible (`get_return_series` reads illustrative `demo_set.manager_fund_series` only; named client and candidate manager series are not exposed) |
 | Core | gradient-idd-private-markets-pme | Private-markets PME PDF or typed no-cash-flow result | list_portfolios, get_portfolio_exposure, get_benchmarks, build_strategy_lab_session, run_strategy_lab_private_markets_pme | get_private_markets_holdings | portfolio, strategyLab |
-| Core | gradient-portfolio-import | Governed import preview / UI handoff | get_portfolio_import_capabilities, get_portfolio_import_schema, start_portfolio_import_session, stage_private_market_holding_records, stage_portfolio_import_records, resolve_portfolio_import_entities, confirm_portfolio_import_mappings, preview_portfolio_import, commit_portfolio_import, get_portfolio_import_session, list_portfolio_import_runs | rollback_portfolio_import_bundle for an explicit bundle rollback request only | portfolio (OAuth scope `portfolio:import`) |
+| Core | gradient-portfolio-import | Governed import preview / UI handoff | get_portfolio_import_capabilities, get_portfolio_import_schema, start_portfolio_import_session, stage_private_market_holding_records, stage_portfolio_import_records, resolve_portfolio_import_entities, confirm_portfolio_import_mappings, preview_portfolio_import, commit_portfolio_import, get_portfolio_import_session, list_portfolio_import_runs | rollback_portfolio_import_bundle for an explicit bundle rollback request only | portfolio (Requires import scope: `portfolio:import`) |
 | Core | gradient-menu | In-chat grouped command catalog | none | — | — |
 | Core | gradient-setup | Readiness PDF | list_organizations, get_gradient_capabilities | Active Core probes only | — |
 | Core | gradient-risk-pulse | Risk Pulse canvas and social copy | get_macro_signals | get_macro_conditions, get_macro_calendar | gradientSignals |
@@ -109,7 +115,7 @@ data prerequisite rather than a connector or licensing failure. The live `build_
 
 For `gradient-portfolio-import`, all eleven required tools must be advertised
 and available with `scoped: true` (`portfolio:import` OAuth scope granted; `portfolio:import` is advertised in OAuth discovery scopes and excluded from default read-only consent, so if `missing_oauth_scopes` includes `portfolio:import`, report **Not ready — reconnect GradientCIO and grant OAuth scope `portfolio:import`**), and the selected source connector must be client-authorized.
-The public connector catalog (`shared/public-tools.json`) intentionally lists the 45 active workflow tools (including `rollback_portfolio_import_bundle` for explicit confirmed bundle rollback requests) while omitting the four legacy multi-session bundle creation, inspection, preview, and commit actions, which remain compatibility-only server routes outside the single-session plugin workflow.
+The public connector catalog (`shared/public-tools.json`, `scope: "plugin_referenced_tools"`) intentionally lists the 45 active workflow tools (including `rollback_portfolio_import_bundle` for explicit confirmed bundle rollback requests) while omitting the four legacy multi-session bundle creation, inspection, preview, and commit actions, which remain compatibility-only server routes outside the single-session plugin workflow, and the four hold-only operational diligence tools (roster funds, fund monitoring, fund review, and manager diligence findings), which remain excluded in `tests/fixtures/connector-tool-surface.json` while `manager-diligence` is on product hold.
 When calling `list_portfolios` or `get_gradient_capabilities`, always pass the selected `organization_id` and surface the returned `organization` (`id` and `name`) and `organization_context.selection_basis` so multi-organization users see which workspace is active rather than silently switching to another organization.
 Run the dedicated `portfolio-import-governed` probe set only after the user
 selects one source provider/account and one existing Gradient portfolio.

@@ -32,7 +32,7 @@ report them as separate modules; never use the canonical illustrative portfolio 
    If more than one organization is returned and the user has not named one, ask which to check.
    Record `licensed_modules` and `role`.
 ## 2. Access and data readiness
-1. Call `get_gradient_capabilities` with the `organization_id` and `detail: "summary"`, omitting `scope`:
+1. Call `get_gradient_capabilities` with the `organization_id` and `detail: "summary"`, omitting `scope`. Never call `detail: "full"` without an explicit `tools` array of up to 10 tool names (pass `tools: []` for chart packs only):
    - `product_entitlements` = commercial licenses; `capability_access_modes` = each capability's `live`,
      `illustrative`, or `unavailable` access basis; `effective_capabilities` = whether that mode is usable,
      including bounded illustrative access; each tool's `access_mode` and `available` are the final invocation
@@ -40,7 +40,7 @@ report them as separate modules; never use the canonical illustrative portfolio 
      mode as evaluation access, never as live licensed access;
    - `backend_readiness`, `version`;
    - `contract_identity.compatibility_epoch`;
-   - per tool: `entitled`, `available`, `scoped`, `healthy`, `data_ready`, `availability_reason`,
+   - per tool: `entitled`, `available`, `scoped`, `healthy`, `data_ready`, `availability_reason` (when present; summary rows for scope-gated tools may omit `availability_reason` while populating `missing_oauth_scopes`),
      `missing_oauth_scopes`;
    - `coverage[]`: domain, status (`available`, `conditional`, `unavailable`), `as_of`.
    Summary intentionally omits per-backend readiness. Request `detail: "full"` only with an explicit
@@ -60,7 +60,7 @@ report them as separate modules; never use the canonical illustrative portfolio 
    calculations with local calculations.
 3. Map tools to skills with `references/skill-requirements.md`. A skill is **ready** when every required tool is
    entitled, available and healthy; **partial** when optional tools are missing or a degradable call failure
-   leaves independent evidence available; **not available** when a required tool is not entitled (name the
+   leaves independent evidence available; **paused by product policy** when `availability_reason` is `manager_diligence_product_hold` or `support_policy` marks `manager-diligence` as `held` (even when `product_entitlements.firmFundDiligence` is true and `effective_capabilities.firmFundDiligence` is false — never report a held capability as **Not licensed**); **not ready (missing OAuth scope)** when `entitled` is true but `scoped` is false, `missing_oauth_scopes` is non-empty, or `availability_reason` is `oauth_scope_required`; and **not licensed** when a required tool is not entitled (name the
    module the client would need to license). When `entitled` is false but `available` is true with
    `access_mode: "illustrative"`, report
    **Evaluation — Illustrative, Gradient Maintained — demo data, not the client's holdings or managers**,
@@ -85,7 +85,7 @@ explicit request with the exact destination-after digest. Monthly returns are mo
 sessions; assignments target only portfolios, allocations, commitments, or overlays, with weights only on
 allocations. A client-owned scheduled task may stage only with `approval_surface: "gradient_ui"` and return
 `review_url`; every v1 run requires Gradient UI review and never auto-commits in Claude. This is connector
-ingest, not Gradient UI file upload. The complete default matrix is 37 active Core read calls, or 48 when
+ingest, not Gradient UI file upload. The complete default matrix is 37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48 when
 all eleven governed portfolio-import definitions are authorized. Running the optional PME diagnostics adds four calls.
 The full set must verify expected-return provenance inputs for policy
 (`user × policy_targets`), ex-ante attribution

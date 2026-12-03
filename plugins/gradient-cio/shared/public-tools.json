@@ -1,5 +1,6 @@
 {
   "source": "active repo contract/probe closure for mcp.gradientcio.com",
+  "scope": "plugin_referenced_tools",
   "generated": true,
   "tools": [
     "analyze_strategy_lab_compare",
