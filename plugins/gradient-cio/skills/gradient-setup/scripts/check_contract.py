@@ -4,6 +4,7 @@
 Usage: python check_contract.py contracts.json <probe_id> response.json
        python check_contract.py --resolve-args contracts.json <probe_id> responses_dir
        python check_contract.py --validate-connector contracts.json capabilities.json
+       python check_contract.py --validate-mode contracts.json <skill> <mode> capabilities.json [responses_dir]
 Prints PASS or FAIL with the missing paths; exit code 0 = pass, 1 = fail.
 Paths use dots and [n] indexes, e.g. "organizations[0].id". An empty list counts as present.
 """
@@ -539,14 +540,79 @@ def validate_connector(argv):
     return 0
 
 
+def _validate_probe_response(contracts, probe, resp):
+    pid = probe["id"]
+    if isinstance(resp, dict) and "error" in resp:
+        e = resp["error"]
+        return False, f"FAIL {pid}: error {e.get('code')} http {e.get('http_status')}"
+    paths = list(probe["required"]) + (contracts["envelope"] if probe.get("envelope", True) else [])
+    missing = [p for p in paths if get(resp, p) is MISSING]
+    if missing:
+        return False, f"FAIL {pid}: missing {', '.join(missing)}"
+    null = [p for p in probe.get("non_null", []) if get(resp, p) in (MISSING, None)]
+    if null:
+        return False, f"FAIL {pid}: null {', '.join(null)}"
+    unequal = [
+        f"{p} expected {expected!r}, got {get(resp, p)!r}"
+        for p, expected in probe.get("equals", {}).items()
+        if get(resp, p) is MISSING or get(resp, p) != expected
+    ]
+    if unequal:
+        return False, f"FAIL {pid}: {'; '.join(unequal)}"
+    missing_contents = [
+        f"{path} does not contain {expected!r}"
+        for path, expected in probe.get("contains", {}).items()
+        if get(resp, path) is MISSING
+        or not _contains(get(resp, path), expected)
+    ]
+    if missing_contents:
+        return False, f"FAIL {pid}: {'; '.join(missing_contents)}"
+    approximate_failures = [
+        f"{path} expected approximately {assertion['expected']!r} "
+        f"{assertion['unit']}, got {get(resp, path)!r}"
+        for path, assertion in probe.get("approx", {}).items()
+        if not _approximately_equal(
+            get(resp, path),
+            assertion["expected"],
+            assertion,
+        )
+    ]
+    if approximate_failures:
+        return False, f"FAIL {pid}: {'; '.join(approximate_failures)}"
+    reconciliation_failures = [
+        f"{assertion['left']} does not reconcile to {assertion['right']} "
+        f"in {assertion['unit']}"
+        for assertion in probe.get("reconciles", [])
+        if not _approximately_equal(
+            get(resp, assertion["left"]),
+            get(resp, assertion["right"]),
+            {
+                **assertion,
+                "expected": get(resp, assertion["right"]),
+            },
+        )
+    ]
+    if reconciliation_failures:
+        return False, f"FAIL {pid}: {'; '.join(reconciliation_failures)}"
+    asof = get(resp, "provenance.as_of")
+    val = get(resp, "validation.status")
+    msg = (
+        f"PASS {pid}"
+        + (f" (as of {asof}" if asof is not MISSING else "")
+        + (f", validation {val})" if val is not MISSING else (")" if asof is not MISSING else ""))
+    )
+    return True, msg
+
+
 def validate_mode(argv):
     import pathlib
-    if len(argv) != 6:
+    if len(argv) not in (6, 7):
         raise SystemExit(__doc__)
     contracts_path = pathlib.Path(argv[2])
     skill = argv[3]
     mode = argv[4]
     capabilities = load(argv[5])
+    responses_dir = pathlib.Path(argv[6]) if len(argv) == 7 else None
     public_tools, catalog_errors = load_and_validate_catalog(contracts_path)
     contracts = load(contracts_path)
     manifest_errors = catalog_errors + validate_manifest(
@@ -595,9 +661,37 @@ def validate_mode(argv):
             + scope_suffix
         )
         return 1
+    required_probe_ids = requirement.get("required_probe_ids", [])
+    if responses_dir is None:
+        print(
+            f"PASS mode {skill}.{mode} "
+            f"({len(requirement['required_tools'])} required tools; "
+            f"capability-only check, {len(required_probe_ids)} runtime probes unverified)"
+        )
+        return 0
+    failed_probes = []
+    for probe_id in required_probe_ids:
+        probe = probe_by_id(contracts, probe_id)
+        if probe is None:
+            failed_probes.append(f"{probe_id}: unknown probe")
+            continue
+        response_path = responses_dir / f"{probe_id}.json"
+        if not response_path.is_file():
+            failed_probes.append(f"{probe_id}: missing probe response")
+            continue
+        ok, message = _validate_probe_response(contracts, probe, load(response_path))
+        if not ok:
+            failed_probes.append(message)
+    if failed_probes:
+        print(
+            f"FAIL mode: {skill}.{mode} failed required runtime probes: "
+            + "; ".join(failed_probes)
+        )
+        return 1
     print(
         f"PASS mode {skill}.{mode} "
-        f"({len(requirement['required_tools'])} required tools)"
+        f"({len(requirement['required_tools'])} required tools, "
+        f"{len(required_probe_ids)} runtime probes verified)"
     )
     return 0
 
@@ -622,59 +716,10 @@ def main():
     probe = probe_by_id(c, pid)
     if not probe:
         raise SystemExit(f"unknown probe {pid}")
-    if isinstance(resp, dict) and "error" in resp:
-        e = resp["error"]; print(f"FAIL {pid}: error {e.get('code')} http {e.get('http_status')}"); sys.exit(1)
-    paths = list(probe["required"]) + (c["envelope"] if probe.get("envelope", True) else [])
-    missing = [p for p in paths if get(resp, p) is MISSING]
-    if missing:
-        print(f"FAIL {pid}: missing {', '.join(missing)}"); sys.exit(1)
-    null = [p for p in probe.get("non_null", []) if get(resp, p) in (MISSING, None)]
-    if null:
-        print(f"FAIL {pid}: null {', '.join(null)}"); sys.exit(1)
-    unequal = [
-        f"{p} expected {expected!r}, got {get(resp, p)!r}"
-        for p, expected in probe.get("equals", {}).items()
-        if get(resp, p) is MISSING or get(resp, p) != expected
-    ]
-    if unequal:
-        print(f"FAIL {pid}: {'; '.join(unequal)}"); sys.exit(1)
-    missing_contents = [
-        f"{path} does not contain {expected!r}"
-        for path, expected in probe.get("contains", {}).items()
-        if get(resp, path) is MISSING
-        or not _contains(get(resp, path), expected)
-    ]
-    if missing_contents:
-        print(f"FAIL {pid}: {'; '.join(missing_contents)}"); sys.exit(1)
-    approximate_failures = [
-        f"{path} expected approximately {assertion['expected']!r} "
-        f"{assertion['unit']}, got {get(resp, path)!r}"
-        for path, assertion in probe.get("approx", {}).items()
-        if not _approximately_equal(
-            get(resp, path),
-            assertion["expected"],
-            assertion,
-        )
-    ]
-    if approximate_failures:
-        print(f"FAIL {pid}: {'; '.join(approximate_failures)}"); sys.exit(1)
-    reconciliation_failures = [
-        f"{assertion['left']} does not reconcile to {assertion['right']} "
-        f"in {assertion['unit']}"
-        for assertion in probe.get("reconciles", [])
-        if not _approximately_equal(
-            get(resp, assertion["left"]),
-            get(resp, assertion["right"]),
-            {
-                **assertion,
-                "expected": get(resp, assertion["right"]),
-            },
-        )
-    ]
-    if reconciliation_failures:
-        print(f"FAIL {pid}: {'; '.join(reconciliation_failures)}"); sys.exit(1)
-    asof = get(resp, "provenance.as_of"); val = get(resp, "validation.status")
-    print(f"PASS {pid}" + (f" (as of {asof}" if asof is not MISSING else "") + (f", validation {val})" if val is not MISSING else (")" if asof is not MISSING else "")))
+    ok, message = _validate_probe_response(c, probe, resp)
+    print(message)
+    if not ok:
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

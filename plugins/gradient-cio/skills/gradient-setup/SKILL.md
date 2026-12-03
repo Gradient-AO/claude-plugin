@@ -67,7 +67,7 @@ report them as separate modules; never use the canonical illustrative portfolio 
    not Ready or Not licensed.
    Then apply `mode_requirements` for the selected allocation-study mode. Run
    `check_contract.py --validate-mode <contracts.json>
-   gradient-allocation-study <mode> <capabilities-response.json>`. For
+   gradient-allocation-study <mode> <capabilities-response.json> [<response-directory>]`. Without `<response-directory>`, this is a capability-only check (tools advertised and available, runtime probes unverified); pass `<response-directory>` after running the required probes to verify runtime mode readiness. Never infer that a particular view works from service liveness or grant a runtime mode pass when a required probe fails. For
    portfolio import, validate `gradient-portfolio-import governed`; for private-markets PME, validate `gradient-idd-private-markets-pme live`.
 4. Report workflow status separately from runtime readiness: Core, Blocked, or
    Paused. Do not probe Blocked or Paused workflows.
@@ -85,12 +85,12 @@ explicit request with the exact destination-after digest. Monthly returns are mo
 sessions; assignments target only portfolios, allocations, commitments, or overlays, with weights only on
 allocations. A client-owned scheduled task may stage only with `approval_surface: "gradient_ui"` and return
 `review_url`; every v1 run requires Gradient UI review and never auto-commits in Claude. This is connector
-ingest, not Gradient UI file upload. The complete default matrix is 33 active Core read calls, or 44 when
+ingest, not Gradient UI file upload. The complete default matrix is 37 active Core read calls, or 48 when
 all eleven governed portfolio-import definitions are authorized. Running the optional PME diagnostics adds four calls.
 The full set must verify expected-return provenance inputs for policy
 (`user × policy_targets`), ex-ante attribution
-(`user × current_actual`), and CMA portfolio analytics
-(`cma_implied × policy_targets` for this governed probe). For each probe, record pass, fail (with error code and HTTP status) or not run (not entitled), and the
+(`user × current_actual` and `cma_implied × current_actual`), and CMA portfolio analytics
+(`cma_implied × policy_targets` for this governed probe), plus Strategy Lab demo session and expected-statistics illustrative provenance (`provenance.data_scope.kind = "illustrative"`). For each probe, record pass, fail (with error code and HTTP status) or not run (not entitled), and the
 response `as_of`. Resolve `depends_on` arguments with `check_contract.py --resolve-args`; do not manually
 copy or invent chained IDs.
 

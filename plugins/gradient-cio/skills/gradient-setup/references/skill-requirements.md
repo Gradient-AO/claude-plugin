@@ -78,14 +78,29 @@ Never recreate them or substitute local portfolio calculations.
 Use `get_gradient_capabilities.scope` for bounded readiness checks and preserve
 the returned `scoped_coverage`. Selected manager return-series IDs are not
 available through the public connector, so manager evaluation remains Blocked.
+Accessible illustrative manager series (such as `get_benchmarks.demo_set.manager_fund_series`)
+are Gradient-maintained evaluation fixtures and do not unblock `gradient-manager-evaluation`
+for real client or candidate managers.
+
+When `product_entitlements.firmFundDiligence` is true while `support_policy` marks
+`manager-diligence` as `held` (`manager_diligence_product_hold`), report that the
+organization is commercially licensed for `firmFundDiligence` but operational diligence
+workflows (`gradient-odd-report`, `gradient-odd-ddq-reconcile`, `gradient-odd-manager-monitor`)
+remain Paused by product policy (`effective_capabilities.firmFundDiligence = false`).
+Never bypass the product hold.
 
 For Portfolio Analytics commitment pacing, the first `commitment_pacing` chart item is
 `commitments-cashflow` and must return `metrics.cashflow_breakeven.{status,period,value}`. The metric is
 cumulative and survives row truncation; do not infer it from a positive single-period flow. The include
 does not provide target-band Portfolio Drift.
 
-For private-markets PME, `get_portfolio_exposure` must return each exposure's `pme_ready` and
-`cash_flow_coverage` fields. The live `build_strategy_lab_session` PME path is strict: send
+For private-markets PME, separate tool access (`portfolio` and `strategyLab`) from
+portfolio-specific qualifying inputs: `get_portfolio_exposure` must return each exposure's `pme_ready` and
+`cash_flow_coverage` fields (`status`, `reason`, `first_flow_date`, `last_flow_date`, `flow_count`).
+When PME tools are available but a commitment has `pme_ready: false`, report the returned
+`cash_flow_coverage.reason` (`not_drawdown_commitment`, `commitment_fund_not_linked`,
+`commitment_fund_cash_flows_unavailable`, or `commitment_fund_cash_flows_empty`) as a
+data prerequisite rather than a connector or licensing failure. The live `build_strategy_lab_session` PME path is strict: send
 `domain: "private-markets-pme"` with `portfolio_id`, `commitment_id`, and `benchmark_id`; do not substitute
 `demo_set_id` or `return_series_ids`. Each `run_strategy_lab_private_markets_pme` result must preserve
 `cash_flow_series`, `multiples_series`, `pme_series`, and `irr_series`, including each series' `status`,
@@ -93,7 +108,9 @@ For private-markets PME, `get_portfolio_exposure` must return each exposure's `p
 `benchmark_window_return`.
 
 For `gradient-portfolio-import`, all eleven required tools must be advertised
-and available with `scoped: true` (`portfolio:import` OAuth scope granted; if `missing_oauth_scopes` includes `portfolio:import`, report **Not ready — reconnect GradientCIO and grant OAuth scope `portfolio:import`**), and the selected source connector must be client-authorized.
+and available with `scoped: true` (`portfolio:import` OAuth scope granted; `portfolio:import` is advertised in OAuth discovery scopes and excluded from default read-only consent, so if `missing_oauth_scopes` includes `portfolio:import`, report **Not ready — reconnect GradientCIO and grant OAuth scope `portfolio:import`**), and the selected source connector must be client-authorized.
+The public connector catalog (`shared/public-tools.json`) intentionally lists the 45 active workflow tools (including `rollback_portfolio_import_bundle` for explicit confirmed bundle rollback requests) while omitting the four legacy multi-session bundle creation, inspection, preview, and commit actions, which remain compatibility-only server routes outside the single-session plugin workflow.
+When calling `list_portfolios` or `get_gradient_capabilities`, always pass the selected `organization_id` and surface the returned `organization` (`id` and `name`) and `organization_context.selection_basis` so multi-organization users see which workspace is active rather than silently switching to another organization.
 Run the dedicated `portfolio-import-governed` probe set only after the user
 selects one source provider/account and one existing Gradient portfolio.
 Use one session per selected data type. Holdings stage through

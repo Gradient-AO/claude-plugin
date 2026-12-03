@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.14.3
+- Separated capability checks from runtime probe verification in `gradient-setup`, adding runtime probes for Strategy Lab expected statistics (`build-then-run`), CMA regime compact delivery, CMA-implied ex ante attribution, and public-equity peer comparison.
+- Enforced illustrative data-scope provenance assertions on Strategy Lab demo session probes and documented OAuth scope, PME exposure readiness, and illustrative vs live manager series boundaries in skill requirements.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.14.2
 - Added a `get_gradient_capabilities` OAuth scope preflight for `portfolio:import` in governed portfolio import before calling import tools.
 - Extended setup readiness contract checks to assert `demo_set.manager_fund_series[0].get_return_series_query` alongside `series_id`.
