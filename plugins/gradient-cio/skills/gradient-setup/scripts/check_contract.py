@@ -596,11 +596,22 @@ def _validate_probe_response(contracts, probe, resp):
         return False, f"FAIL {pid}: {'; '.join(reconciliation_failures)}"
     asof = get(resp, "provenance.as_of")
     val = get(resp, "validation.status")
-    msg = (
-        f"PASS {pid}"
-        + (f" (as of {asof}" if asof is not MISSING else "")
-        + (f", validation {val})" if val is not MISSING else (")" if asof is not MISSING else ""))
+    val_display = get(resp, "validation.display_label")
+    cma_receipt = get(resp, "quality_receipt.overall_status")
+    if cma_receipt is MISSING:
+        cma_receipt = get(resp, "quality_receipt.status")
+    val_suffix = ""
+    if val is not MISSING:
+        val_suffix = f", validation {val}" + (f" [{val_display}]" if val_display is not MISSING else "")
+    receipt_suffix = f", quality_receipt {cma_receipt}" if cma_receipt is not MISSING else ""
+    details = ", ".join(
+        part for part in (
+            f"as of {asof}" if asof is not MISSING else "",
+            val_suffix.lstrip(", "),
+            receipt_suffix.lstrip(", "),
+        ) if part
     )
+    msg = f"PASS {pid}" + (f" ({details})" if details else "")
     return True, msg
 
 
