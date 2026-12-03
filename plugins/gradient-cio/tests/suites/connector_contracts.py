@@ -11,6 +11,7 @@ from suites.harness import (
     CONTRACTS,
     CONTRACT_CHECKER,
     CONTRACT_CHECKS,
+    FIX,
     PUBLIC_TOOLS,
     SETUP_SKILL,
     SHARED_MODULE_SCOPE,
@@ -19,6 +20,34 @@ from suites.harness import (
     check,
     validate_contract_manifest,
 )
+
+
+def reconcile_connector_tool_surface(public_tools, surface):
+    advertised = list(surface.get("advertised_tools", []))
+    exclusions = surface.get("exclusions", {})
+    bundle_exclusions = list(exclusions.get("unused_import_bundle_lifecycle", []))
+    held_exclusions = list(exclusions.get("held_diligence_tools", []))
+    excluded = set(bundle_exclusions) | set(held_exclusions)
+    public_set = set(public_tools)
+    advertised_set = set(advertised)
+    errors = []
+    if advertised != sorted(advertised_set):
+        errors.append("advertised_tools must be unique sorted strings")
+    if len(bundle_exclusions) + len(held_exclusions) != len(excluded):
+        errors.append("exclusions overlap across categories")
+    stale_exclusions = sorted(excluded - advertised_set)
+    if stale_exclusions:
+        errors.append(f"stale exclusions not on server: {stale_exclusions}")
+    leaked_exclusions = sorted(excluded & public_set)
+    if leaked_exclusions:
+        errors.append(f"excluded tools present in public-tools.json: {leaked_exclusions}")
+    unaccounted_server_tools = sorted(advertised_set - (public_set | excluded))
+    if unaccounted_server_tools:
+        errors.append(f"unaccounted server tools: {unaccounted_server_tools}")
+    missing_from_server = sorted(public_set - advertised_set)
+    if missing_from_server:
+        errors.append(f"plugin tools absent from server surface: {missing_from_server}")
+    return errors
 
 
 def contract_manifest():
@@ -62,7 +91,8 @@ def contract_manifest():
     normalized_setup_guidance = " ".join(setup_guidance.split())
     normalized_contract_guidance = " ".join(contract_guidance.split())
     check(
-        "37 active Core read calls, or 48" in normalized_setup_guidance
+        "37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48"
+        in normalized_setup_guidance
         and "optional PME diagnostics adds four calls"
         in normalized_setup_guidance
         and "`full`: 33 additional Core reads" in normalized_contract_guidance
@@ -75,9 +105,61 @@ def contract_manifest():
         public_catalog.get("generated") is True
         and public_catalog.get("source")
         == "active repo contract/probe closure for mcp.gradientcio.com"
+        and public_catalog.get("scope") == "plugin_referenced_tools"
         and len(public_tools) == 45
         and public_tools == sorted(set(public_tools)),
-        "shared public-tool catalog contains 45 unique active tools",
+        "shared public-tool catalog contains 45 unique active tools with explicit scope",
+    )
+    connector_surface = json.loads(
+        (FIX / "connector-tool-surface.json").read_text(encoding="utf-8")
+    )
+    surface_errors = reconcile_connector_tool_surface(public_tools, connector_surface)
+    check(
+        not surface_errors
+        and connector_surface.get("service_version") == minimum.get("minimum_service_version")
+        and connector_surface.get("compatibility_epoch") == minimum.get("compatibility_epoch")
+        and len(connector_surface.get("advertised_tools", [])) == 53,
+        "shared public-tool catalog accounts for every advertised connector tool and explicit exclusion"
+        + (f": {surface_errors}" if surface_errors else ""),
+    )
+    added_tool_errors = reconcile_connector_tool_surface(
+        public_tools,
+        {
+            **connector_surface,
+            "advertised_tools": sorted(
+                [*connector_surface["advertised_tools"], "unexpected_server_tool"]
+            ),
+        },
+    )
+    removed_tool_errors = reconcile_connector_tool_surface(
+        public_tools,
+        {
+            **connector_surface,
+            "advertised_tools": [
+                name
+                for name in connector_surface["advertised_tools"]
+                if name != "list_portfolios"
+            ],
+        },
+    )
+    stale_exclusion_errors = reconcile_connector_tool_surface(
+        public_tools,
+        {
+            **connector_surface,
+            "exclusions": {
+                **connector_surface["exclusions"],
+                "held_diligence_tools": [
+                    *connector_surface["exclusions"]["held_diligence_tools"],
+                    "retired_diligence_tool",
+                ],
+            },
+        },
+    )
+    check(
+        any("unaccounted server tools" in err for err in added_tool_errors)
+        and any("plugin tools absent from server surface" in err for err in removed_tool_errors)
+        and any("stale exclusions" in err for err in stale_exclusion_errors),
+        "connector surface reconciliation fails on tool additions, removals and stale exclusions",
     )
     manifest_errors = validate_contract_manifest(contracts, public_tools)
     check(
@@ -107,6 +189,9 @@ def contract_manifest():
     removed_tools = {
         "commit_portfolio_import_bundle",
         "create_portfolio_import_bundle",
+        "get_diligence_roster_funds",
+        "get_fund_diligence_monitoring",
+        "get_fund_diligence_review",
         "get_peer_allocation_intelligence",
         "get_portfolio_import_bundle",
         "get_manager_diligence_brief",
@@ -206,7 +291,12 @@ def contract_manifest():
         r"reconcile|rollback|save|screen|search|update|upload|batch)_[a-z0-9_]+\b",
         requirements,
     ))
-    unknown_requirement_tools = requirement_tokens - set(public_tools)
+    documented_hold_only_tools = set(
+        connector_surface.get("exclusions", {}).get("held_diligence_tools", [])
+    )
+    unknown_requirement_tools = requirement_tokens - (
+        set(public_tools) | documented_hold_only_tools
+    )
     check(
         not unknown_requirement_tools,
         "skill requirement tool names exist in the generated catalog"
@@ -631,6 +721,33 @@ def contract_checker():
                 {"name": "source_tool", "available": True},
             ],
         }), encoding="utf-8")
+        scope_gated_summary_path = temp / "scope-gated-summary.json"
+        scope_gated_summary_path.write_text(json.dumps({
+            "tools": [
+                {
+                    "name": "preview_tool",
+                    "entitled": True,
+                    "scoped": False,
+                    "available": False,
+                    "missing_oauth_scopes": ["portfolio:import"],
+                },
+                {"name": "source_tool", "available": True},
+            ],
+        }), encoding="utf-8")
+        scope_gated_full_path = temp / "scope-gated-full.json"
+        scope_gated_full_path.write_text(json.dumps({
+            "tools": [
+                {
+                    "name": "preview_tool",
+                    "entitled": True,
+                    "scoped": False,
+                    "available": False,
+                    "availability_reason": "oauth_scope_required",
+                    "required_oauth_scopes": ["portfolio:import"],
+                },
+                {"name": "source_tool", "available": True},
+            ],
+        }), encoding="utf-8")
 
         def run(*args):
             return subprocess.run(
@@ -673,6 +790,20 @@ def contract_checker():
             "test-skill",
             "test-mode",
             unavailable_mode_path,
+        )
+        mode_scope_summary = run(
+            "--validate-mode",
+            contract_path,
+            "test-skill",
+            "test-mode",
+            scope_gated_summary_path,
+        )
+        mode_scope_full = run(
+            "--validate-mode",
+            contract_path,
+            "test-skill",
+            "test-mode",
+            scope_gated_full_path,
         )
         check(
             passed.returncode == 0 and "PASS preview" in passed.stdout,
@@ -717,6 +848,15 @@ def contract_checker():
             mode_unavailable.returncode == 1
             and "missing required tools preview_tool" in mode_unavailable.stdout,
             "mode checker isolates an unavailable mode-scoped tool",
+        )
+        check(
+            mode_scope_summary.returncode == 1
+            and "missing OAuth scopes: portfolio:import — reconnect GradientCIO to grant"
+            in mode_scope_summary.stdout
+            and mode_scope_full.returncode == 1
+            and "missing OAuth scopes: portfolio:import — reconnect GradientCIO to grant"
+            in mode_scope_full.stdout,
+            "mode checker surfaces missing OAuth scopes from summary missing_oauth_scopes or full oauth_scope_required rows",
         )
         (temp / "preview.json").write_text(
             json.dumps({"receipt_id": "receipt", "dry_run": True, "committed": False}),

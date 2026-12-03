@@ -135,6 +135,12 @@ def check_skill(
     if match is None or match.group(1) != skill.name:
         failures.append(f"{skill.name}: SKILL.md name does not match the folder name")
     release_path = skill / "references" / "plugin-release.json"
+    release_files = sorted((skill / "references").glob("*plugin-release.json"))
+    if release_files != [release_path]:
+        extra = [path.name for path in release_files if path != release_path]
+        failures.append(
+            f"{skill.name}: unexpected plugin-release files in references/: {extra}"
+        )
     try:
         release = json.loads(release_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:

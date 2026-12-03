@@ -1,6 +1,6 @@
 ---
 name: gradient-manager-evaluation
-description: "Create benchmark-relative manager evaluation reports. Triggers: 'assess one track record', 'test manager portfolio fit', 'compare these named managers'."
+description: "[Blocked — see gradient-setup] Create benchmark-relative manager evaluation reports. For connection readiness use gradient-setup."
 metadata:
   version: "4.1.0"
   style_contract: "2.3.0"
@@ -13,7 +13,7 @@ metadata:
   handoffs: "gradient-decision-ic-memo"
   modes: "single,fit,compare"
   status: "blocked"
-  status_reason: "Public selected manager return-series IDs are not accessible."
+  status_reason: "Public selected manager return-series IDs are not accessible (get_return_series reads illustrative demo_set series only; named client and candidate manager series are not exposed)."
   summary: "Evaluate named managers against benchmarks and portfolio fit."
 ---
 
@@ -25,7 +25,7 @@ Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE
 ## Current status
 
 **Blocked — selected `return_series_ids` are not accessible through the public
-connector.** Do not call removed discovery, screening, ranking, or
+connector.** `get_return_series` is available for `get_benchmarks.demo_set.manager_fund_series` illustrative evaluation fixtures only; named client and candidate manager return-series IDs and discovery/screening routes remain unavailable on the public connector. Do not call removed discovery, screening, ranking, or
 diligence tools and do not build a partial PDF. Return the blocker and route to
 `gradient-setup`. The contracts below define the workflow to activate when the
 P0 is resolved.

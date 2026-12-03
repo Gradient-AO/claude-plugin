@@ -23,10 +23,10 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 | Skill | Produces / routes | Modules |
 |---|---|---|
 | `gradient-portfolio-review` | Create a portfolio monitoring review for a board or committee. Triggers: 'review our total portfolio', 'prepare a quarterly portfolio review', 'monitor portfolio risks'. For a decision memo use gradient-decision-ic-memo. | portfolio,research,strategyLab |
-| `gradient-portfolio-attribution` | Create single-lane or multi-lane portfolio attribution reports for one saved portfolio. Triggers: 'prepare an attribution report', 'run Brinson analysis', 'show sources of active return', 'compare historical and ex ante attribution', 'show persistent attribution sources'. | portfolio |
+| `gradient-portfolio-attribution` | Create single-lane or multi-lane portfolio attribution reports for one saved portfolio. Triggers: 'prepare an attribution report', 'run Brinson analysis', 'show sources of active return', 'compare historical and ex ante attribution'. | portfolio |
 | `gradient-allocation-study` | Create a total-plan or sleeve allocation study. Triggers: 'study our total plan allocation', 'design a sleeve strategy mix', 'build an allocation'. For one-manager fit use gradient-manager-evaluation. | portfolio,research |
 | `gradient-liquidity-pacing` | Create a liquidity and commitment-pacing report. Triggers: 'review portfolio liquidity', 'assess commitment pacing', 'test capital-call coverage'. | portfolio |
-| `gradient-portfolio-import` | Create a provider-neutral governed portfolio import with a Gradient UI handoff or exact-preview confirmation in Claude. Triggers: 'import portfolio structure', 'import positions', 'import liquidity terms', 'import pacing plans', 'preview portfolio import'. | portfolio |
+| `gradient-portfolio-import` | Create a provider-neutral governed portfolio import with a Gradient UI handoff or exact-preview confirmation in Claude. Triggers: 'import portfolio structure', 'import positions', 'import liquidity terms', 'import pacing plans', 'preview portfolio import'. | portfolio (Requires import scope (`portfolio:import`)) |
 
 ### Decisions
 
@@ -54,15 +54,15 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 
 | Skill | Produces / routes | Modules |
 |---|---|---|
-| `gradient-manager-evaluation` | Create benchmark-relative manager evaluation reports. Triggers: 'assess one track record', 'test manager portfolio fit', 'compare these named managers'. | strategyLab |
+| `gradient-manager-evaluation` | [Blocked — see gradient-setup] Create benchmark-relative manager evaluation reports. For connection readiness use gradient-setup. | strategyLab |
 
 ### Paused
 
 | Skill | Produces / routes | Modules |
 |---|---|---|
-| `gradient-odd-report` | Create full or comparative operational due-diligence reports for managers or funds, including Form ADV and GIPS evidence. Triggers: 'run operational due diligence', 'compare manager operations', 'verify a manager GIPS claim'. For roster triage use gradient-odd-manager-monitor. | firmFundDiligence,research |
-| `gradient-odd-ddq-reconcile` | Create a DDQ reconciliation report against Form ADV evidence. Triggers: 'reconcile this DDQ', 'verify questionnaire answers', 'check DDQ discrepancies'. For a full operational review use gradient-odd-report. | firmFundDiligence |
-| `gradient-odd-manager-monitor` | Create a monitoring digest or triage a diligence roster. Triggers: 'prepare the weekly manager digest', 'show roster changes', 'review manager alerts', 'triage the manager roster'. For a full operational review use gradient-odd-report. | firmFundDiligence |
+| `gradient-odd-report` | [Paused — operational diligence on hold] Create full or comparative operational due-diligence reports for managers or funds, including Form ADV and GIPS evidence. For connection readiness use gradient-setup. | firmFundDiligence,research |
+| `gradient-odd-ddq-reconcile` | [Paused — operational diligence on hold] Create a DDQ reconciliation report against Form ADV evidence. For connection readiness use gradient-setup. | firmFundDiligence |
+| `gradient-odd-manager-monitor` | [Paused — operational diligence on hold] Create a monitoring digest or triage a diligence roster. For connection readiness use gradient-setup. | firmFundDiligence |
 
 <!-- END GENERATED SKILL CATALOG -->
 
@@ -95,18 +95,3 @@ Reports can carry a client's name and logo with "Powered by GradientCIO"; colour
 Before distributing a client build: `python tools/set_branding.py --client "<Client>" --logo <logo.png|svg>`,
 then run the tests with `--allow-branded` and repackage. `python tools/set_branding.py --reset` restores
 Gradient branding. A single report can also be branded at run time (see `shared/report-style.md`).
-
-## Maintainers
-
-Follow `CLAUDE.md` at the repository root: it is the single source for the change, test, versioning and
-release process. Edit the renderer and style guide only in `shared/`, then run `python tools/sync_shared.py`.
-
-Validation policy shared by multiple JSON reports lives in `shared/report_constants.py`; generic report
-contracts live in `shared/report_json_validator.py`, and construction contracts live in
-`shared/construction_report_validator.py`. Skill-local validators retain their small `parents[3]` path
-bootstrap so they can be invoked directly from a skill while importing the plugin-level shared modules.
-
-`tests/run_tests.py` is the test entry point. It orchestrates the focused modules under `tests/suites/`; use
-`--static` for the fast contract and validator lane, or run it without flags for the complete PDF, PowerPoint,
-layout and release-quality regression suite. CI checks manifest version parity and shared-file sync before
-installing the heavier renderer dependencies.

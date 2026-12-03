@@ -657,14 +657,31 @@ def validate_mode(argv):
                 for row in rows
                 if isinstance(row, dict)
                 and row.get("name") in missing_tools
-                for scope in (row.get("missing_oauth_scopes") or [])
+                for scope in (
+                    *(row.get("missing_oauth_scopes") or []),
+                    *(
+                        row.get("required_oauth_scopes") or []
+                        if row.get("availability_reason") == "oauth_scope_required"
+                        else []
+                    ),
+                )
                 if isinstance(scope, str) and scope
             }
+        )
+        has_scope_reason = any(
+            isinstance(row, dict)
+            and row.get("name") in missing_tools
+            and row.get("availability_reason") == "oauth_scope_required"
+            for row in rows
         )
         scope_suffix = (
             f" (missing OAuth scopes: {', '.join(missing_scopes)} — reconnect GradientCIO to grant)"
             if missing_scopes
-            else ""
+            else (
+                " (OAuth scope required — reconnect GradientCIO to grant)"
+                if has_scope_reason
+                else ""
+            )
         )
         print(
             f"FAIL mode: {skill}.{mode} missing required tools "

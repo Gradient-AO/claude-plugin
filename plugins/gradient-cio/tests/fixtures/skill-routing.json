@@ -120,34 +120,32 @@
     "description_terms": []
   },
   {
-    "prompt": "Use gradient-manager-evaluation for fictional routing case 1 (TEST).",
-    "expected": "gradient-manager-evaluation",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Assess one track record against its benchmark.",
+    "expected": null,
+    "not": "gradient-manager-evaluation",
+    "description_terms": [],
+    "forbidden_terms": ["assess one track record"]
   },
   {
-    "prompt": "Use gradient-manager-evaluation for fictional routing case 2 (TEST).",
-    "expected": "gradient-manager-evaluation",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Test manager portfolio fit against our current holdings.",
+    "expected": null,
+    "not": "gradient-manager-evaluation",
+    "description_terms": [],
+    "forbidden_terms": ["test manager portfolio fit"]
   },
   {
-    "prompt": "Use gradient-manager-evaluation for fictional routing case 3 (TEST).",
-    "expected": "gradient-manager-evaluation",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Compare these named managers against their matched benchmarks.",
+    "expected": null,
+    "not": "gradient-manager-evaluation",
+    "description_terms": [],
+    "forbidden_terms": ["compare these named managers"]
   },
   {
-    "prompt": "Use gradient-manager-evaluation for fictional routing case 4 (TEST).",
-    "expected": "gradient-manager-evaluation",
-    "not": "gradient-menu",
-    "description_terms": []
-  },
-  {
-    "prompt": "Use gradient-manager-evaluation for fictional routing case 5 (TEST).",
-    "expected": "gradient-manager-evaluation",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Show persistent attribution sources across attribution lanes.",
+    "expected": null,
+    "not": "gradient-portfolio-attribution",
+    "description_terms": [],
+    "forbidden_terms": ["show persistent attribution sources"]
   },
   {
     "prompt": "Use gradient-menu for fictional routing case 1 (TEST).",
@@ -180,94 +178,74 @@
     "description_terms": []
   },
   {
-    "prompt": "Use gradient-odd-ddq-reconcile for fictional routing case 1 (TEST).",
-    "expected": "gradient-odd-ddq-reconcile",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Reconcile this DDQ against Form ADV evidence.",
+    "expected": null,
+    "not": "gradient-odd-ddq-reconcile",
+    "description_terms": [],
+    "forbidden_terms": ["reconcile this ddq"]
   },
   {
-    "prompt": "Use gradient-odd-ddq-reconcile for fictional routing case 2 (TEST).",
-    "expected": "gradient-odd-ddq-reconcile",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Verify questionnaire answers against Form ADV.",
+    "expected": null,
+    "not": "gradient-odd-ddq-reconcile",
+    "description_terms": [],
+    "forbidden_terms": ["verify questionnaire answers"]
   },
   {
-    "prompt": "Use gradient-odd-ddq-reconcile for fictional routing case 3 (TEST).",
-    "expected": "gradient-odd-ddq-reconcile",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Check DDQ discrepancies for this manager.",
+    "expected": null,
+    "not": "gradient-odd-ddq-reconcile",
+    "description_terms": [],
+    "forbidden_terms": ["check ddq discrepancies"]
   },
   {
-    "prompt": "Use gradient-odd-ddq-reconcile for fictional routing case 4 (TEST).",
-    "expected": "gradient-odd-ddq-reconcile",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Prepare the weekly manager digest for our diligence roster.",
+    "expected": null,
+    "not": "gradient-odd-manager-monitor",
+    "description_terms": [],
+    "forbidden_terms": ["prepare the weekly manager digest"]
   },
   {
-    "prompt": "Use gradient-odd-ddq-reconcile for fictional routing case 5 (TEST).",
-    "expected": "gradient-odd-ddq-reconcile",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Show roster changes across our monitored managers.",
+    "expected": null,
+    "not": "gradient-odd-manager-monitor",
+    "description_terms": [],
+    "forbidden_terms": ["show roster changes"]
   },
   {
-    "prompt": "Use gradient-odd-manager-monitor for fictional routing case 1 (TEST).",
-    "expected": "gradient-odd-manager-monitor",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Review manager alerts on the diligence roster.",
+    "expected": null,
+    "not": "gradient-odd-manager-monitor",
+    "description_terms": [],
+    "forbidden_terms": ["review manager alerts"]
   },
   {
-    "prompt": "Use gradient-odd-manager-monitor for fictional routing case 2 (TEST).",
-    "expected": "gradient-odd-manager-monitor",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Triage the manager roster for operational follow-up.",
+    "expected": null,
+    "not": "gradient-odd-manager-monitor",
+    "description_terms": [],
+    "forbidden_terms": ["triage the manager roster"]
   },
   {
-    "prompt": "Use gradient-odd-manager-monitor for fictional routing case 3 (TEST).",
-    "expected": "gradient-odd-manager-monitor",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Run operational due diligence on this manager.",
+    "expected": null,
+    "not": "gradient-odd-report",
+    "description_terms": [],
+    "forbidden_terms": ["run operational due diligence"]
   },
   {
-    "prompt": "Use gradient-odd-manager-monitor for fictional routing case 4 (TEST).",
-    "expected": "gradient-odd-manager-monitor",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Compare manager operations across these two firms.",
+    "expected": null,
+    "not": "gradient-odd-report",
+    "description_terms": [],
+    "forbidden_terms": ["compare manager operations"]
   },
   {
-    "prompt": "Use gradient-odd-manager-monitor for fictional routing case 5 (TEST).",
-    "expected": "gradient-odd-manager-monitor",
-    "not": "gradient-menu",
-    "description_terms": []
-  },
-  {
-    "prompt": "Use gradient-odd-report for fictional routing case 1 (TEST).",
-    "expected": "gradient-odd-report",
-    "not": "gradient-menu",
-    "description_terms": []
-  },
-  {
-    "prompt": "Use gradient-odd-report for fictional routing case 2 (TEST).",
-    "expected": "gradient-odd-report",
-    "not": "gradient-menu",
-    "description_terms": []
-  },
-  {
-    "prompt": "Use gradient-odd-report for fictional routing case 3 (TEST).",
-    "expected": "gradient-odd-report",
-    "not": "gradient-menu",
-    "description_terms": []
-  },
-  {
-    "prompt": "Use gradient-odd-report for fictional routing case 4 (TEST).",
-    "expected": "gradient-odd-report",
-    "not": "gradient-menu",
-    "description_terms": []
-  },
-  {
-    "prompt": "Use gradient-odd-report for fictional routing case 5 (TEST).",
-    "expected": "gradient-odd-report",
-    "not": "gradient-menu",
-    "description_terms": []
+    "prompt": "Verify a manager GIPS claim from their presentation.",
+    "expected": null,
+    "not": "gradient-odd-report",
+    "description_terms": [],
+    "forbidden_terms": ["verify a manager gips claim"]
   },
   {
     "prompt": "Use gradient-portfolio-attribution for fictional routing case 1 (TEST).",

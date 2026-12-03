@@ -1,6 +1,6 @@
 ---
 name: gradient-odd-report
-description: "Create full or comparative operational due-diligence reports for managers or funds, including Form ADV and GIPS evidence. Triggers: 'run operational due diligence', 'compare manager operations', 'verify a manager GIPS claim'. For roster triage use gradient-odd-manager-monitor."
+description: "[Paused — operational diligence on hold] Create full or comparative operational due-diligence reports for managers or funds, including Form ADV and GIPS evidence. For connection readiness use gradient-setup."
 metadata:
   version: "5.8.0"
   style_contract: "2.3.0"

@@ -69,7 +69,11 @@ def _prompt(
         for index, item in enumerate(batch)
     ]
     return (
-        "Route each user prompt to exactly one installed GradientCIO skill. "
+        "Route each user prompt to an installed active GradientCIO skill or "
+        '"NO_MATCH" when no active skill delivers the requested workflow '
+        "(for example, when the relevant skill description starts with "
+        '"[Paused" or "[Blocked" or the requested capability is not advertised). '
+        "Never select a skill whose description starts with '[Paused' or '[Blocked'. "
         "Use only the skill descriptions and the user's requested deliverable. "
         "The avoid field identifies a known wrong route. Return JSON only as "
         '[{"id":"0","selected":"gradient-example"}] in the same order.\n\n'
@@ -115,9 +119,23 @@ def evaluate(
         for index, fixture in enumerate(batch):
             case_id = str(offset + index)
             selected = by_id.get(case_id, "<missing>")
-            if selected != fixture["expected"]:
+            expected = fixture.get("expected")
+            avoid = fixture.get("not")
+            avoid_set = (
+                {str(item) for item in avoid}
+                if isinstance(avoid, list)
+                else ({str(avoid)} if avoid else set())
+            )
+            if expected is None or expected == "NO_MATCH":
+                allowed = {"NO_MATCH", "gradient-setup", "gradient-menu"} - avoid_set
+                if selected not in allowed:
+                    failures.append(
+                        f"{case_id}: expected one of {sorted(allowed)} (not {sorted(avoid_set)}), "
+                        f"got {selected} for {fixture['prompt']!r}"
+                    )
+            elif selected != expected:
                 failures.append(
-                    f"{case_id}: expected {fixture['expected']}, got {selected} "
+                    f"{case_id}: expected {expected}, got {selected} "
                     f"for {fixture['prompt']!r}"
                 )
     if failures:

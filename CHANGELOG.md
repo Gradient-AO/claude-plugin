@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.15.1
+- Marked `gradient-portfolio-import` as requiring the `portfolio:import` OAuth scope in generated catalog/menu views and updated preflight/contract checks to recognize both `availability_reason: oauth_scope_required` and `missing_oauth_scopes`.
+- Removed the unshipped `show persistent attribution sources` trigger from `gradient-portfolio-attribution` and documented that `compare-lanes` runs in `fallback` until `compare_portfolio_attribution` ships.
+- Added explicit `scope: "plugin_referenced_tools"` metadata to `shared/public-tools.json` and CI reconciliation against the 53-tool connector surface with explicit exclusions for unused bundle-lifecycle and held diligence tools.
+- Prefixed paused ODD and blocked manager-evaluation descriptions so they are not routed for former trigger phrases, removed the stale `fit-plugin-release.json` stamp, moved maintainer documentation to the repository root README, and clarified setup readiness ratings and default probe counts.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.15.0
 - Hardened `gradient-setup` readiness checks and shared MCP evidence contracts to surface `validation.display_label` (`Note` for advisory checks, `Passed with notes` for `passed_with_warnings`), CMA `quality_receipt` status and governance flags, risk-free anchor provenance, and `organization_context` selection basis.
 - Documented `firmFundDiligence` commercial entitlement vs product hold (`manager_diligence_product_hold`), opt-in `portfolio:import` OAuth scope guidance, and `detail: "full"` bounded `tools` requirements in setup and skill requirements.

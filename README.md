@@ -46,6 +46,14 @@ Changes to the GradientCIO connector itself reach you immediately and need no pl
 
 See [plugins/gradient-cio/README.md](plugins/gradient-cio/README.md) and [CHANGELOG.md](CHANGELOG.md).
 
+## Maintainers
+
+Follow [CLAUDE.md](CLAUDE.md) at the repository root: it is the single source for the change, test, versioning, and release process. Edit the renderer and style guide only in `plugins/gradient-cio/shared/`, then run `python plugins/gradient-cio/tools/sync_shared.py`.
+
+Validation policy shared by multiple JSON reports lives in `plugins/gradient-cio/shared/report_constants.py`; generic report contracts live in `plugins/gradient-cio/shared/report_json_validator.py`, and construction contracts live in `plugins/gradient-cio/shared/construction_report_validator.py`. Skill-local validators retain their small `parents[3]` path bootstrap so they can be invoked directly from a skill while importing the plugin-level shared modules.
+
+`plugins/gradient-cio/tests/run_tests.py` is the test entry point. It orchestrates the focused modules under `plugins/gradient-cio/tests/suites/`; use `--static` for the fast contract and validator lane, or run it without flags for the complete PDF, PowerPoint, layout, and release-quality regression suite. CI checks manifest version parity and shared-file sync before installing the heavier renderer dependencies.
+
 ## License
 
 Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). The license does not cover the GradientCIO name, logo or report design.
