@@ -2,7 +2,7 @@
 """Check responses and resolve chained arguments from contracts.json.
 
 Usage: python check_contract.py contracts.json <probe_id> response.json
-       python check_contract.py --resolve-args contracts.json <probe_id> responses_dir
+       python check_contract.py --resolve-args contracts.json <probe_id> responses_dir [--organization-id <id>]
        python check_contract.py --validate-connector contracts.json capabilities.json
        python check_contract.py --validate-mode contracts.json <skill> <mode> capabilities.json [responses_dir]
 Prints PASS or FAIL with the missing paths; exit code 0 = pass, 1 = fail.
@@ -37,11 +37,11 @@ def load(p):
 def probe_by_id(contracts, probe_id):
     return next((p for p in contracts["probes"] if p["id"] == probe_id), None)
 
-def resolve_value(value, contracts, responses_dir):
+def resolve_value(value, contracts, responses_dir, organization_id=None):
     if isinstance(value, dict):
-        return {k: resolve_value(v, contracts, responses_dir) for k, v in value.items()}
+        return {k: resolve_value(v, contracts, responses_dir, organization_id) for k, v in value.items()}
     if isinstance(value, list):
-        return [resolve_value(v, contracts, responses_dir) for v in value]
+        return [resolve_value(v, contracts, responses_dir, organization_id) for v in value]
     if not isinstance(value, str):
         return value
     match = PLACEHOLDER.fullmatch(value)
@@ -53,10 +53,28 @@ def resolve_value(value, contracts, responses_dir):
     response_path = responses_dir / f"{dependency_id}.json"
     if not response_path.is_file():
         raise ValueError(f"missing dependency response {response_path}")
-    resolved = get(load(response_path), path)
+    response = load(response_path)
+    if dependency_id == "orgs" and path in {"selected_organization.id", "organizations[0].id"}:
+        return resolve_organization_id(response, organization_id)
+    resolved = get(response, path)
     if resolved is MISSING or resolved is None:
         raise ValueError(f"dependency {dependency_id} has no non-null {path}")
     return resolved
+
+def resolve_organization_id(response, requested_id):
+    rows = get(response, "organizations")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("the organization list returned no choices")
+    ids = [row.get("id") for row in rows if isinstance(row, dict)]
+    if len(ids) != len(rows) or any(not isinstance(value, str) or not value for value in ids):
+        raise ValueError("the organization list contains an invalid ID")
+    if requested_id is not None:
+        if ids.count(requested_id) != 1:
+            raise ValueError("--organization-id must match exactly one returned organization")
+        return requested_id
+    if len(ids) != 1:
+        raise ValueError("multiple organizations returned; select one and pass --organization-id")
+    return ids[0]
 
 def placeholder_dependencies(value):
     if isinstance(value, dict):
@@ -401,8 +419,9 @@ def load_and_validate_catalog(contracts_path):
 
 def resolve_args(argv):
     import pathlib
-    if len(argv) != 5:
+    if len(argv) not in {5, 7} or (len(argv) == 7 and argv[5] != "--organization-id"):
         raise SystemExit(__doc__)
+    organization_id = argv[6] if len(argv) == 7 else None
     contracts_path = pathlib.Path(argv[2])
     contracts = load(contracts_path); probe_id = argv[3]
     public_tools, catalog_errors = load_and_validate_catalog(contracts_path)
@@ -429,7 +448,7 @@ def resolve_args(argv):
         return 1
     responses_dir = pathlib.Path(argv[4])
     try:
-        args = resolve_value(probe["args"], contracts, responses_dir)
+        args = resolve_value(probe["args"], contracts, responses_dir, organization_id)
     except ValueError as error:
         print(f"FAIL {probe_id}: {error}"); return 1
     print(json.dumps(args, separators=(",", ":")))

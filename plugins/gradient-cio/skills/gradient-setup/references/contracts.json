@@ -357,7 +357,7 @@
         "orgs"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "detail": "summary"
       },
       "required": [
@@ -401,7 +401,7 @@
         "orgs"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "detail": "full"
       },
       "required": [
@@ -430,7 +430,7 @@
         "orgs"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>"
+        "organization_id": "<orgs:selected_organization.id>"
       },
       "required": [
         "portfolios[0].portfolio_id",
@@ -456,7 +456,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "basis": "policy_targets",
         "include": [
@@ -485,7 +485,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "basis": "policy_targets",
         "include": [
@@ -507,7 +507,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "include": [
           "commitment_pacing",
@@ -834,7 +834,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "view": "allocation_tree",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "max_depth": 2
@@ -866,7 +866,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "asset_classification": "fixed_income",
         "limit": 50,
@@ -931,7 +931,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "limit": 2
       },
@@ -1027,7 +1027,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "view": "ownership_weights",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>"
       },
@@ -1051,7 +1051,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "limit": 100,
         "sections": [
@@ -1171,7 +1171,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "limit": 100,
         "sections": [
@@ -1223,7 +1223,7 @@
         "sample_portfolio"
       ],
       "args": {
-        "organization_id": "<orgs:organizations[0].id>",
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "limit": 100,
         "sections": [

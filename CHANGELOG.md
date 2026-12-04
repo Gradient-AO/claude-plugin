@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.17.1
+- Documented explicit portfolio-import consent and how to distinguish a missing grant from portfolio-access or runtime blockers.
+- Improved setup handling for temporary tool discovery failures, ambiguous organizations, and default assumption sets.
+- Clarified that operational diligence is paused by product policy and that named-manager evaluation is blocked separately.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.0
 - Added a read-only one-call-per-tool health manifest with explicit mutation, hold, availability, and fixture skips.
 - Switched the workflow menu to compact capability discovery with backward-compatible summary fallback and structured reconnect blockers.

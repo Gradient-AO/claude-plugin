@@ -2,7 +2,7 @@
 name: gradient-setup
 description: "Create a readiness report for GradientCIO access and data. Triggers: 'check GradientCIO setup', 'test connector readiness', 'which workflows are ready'. For workflow selection use gradient-menu."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   style_contract: "2.3.0"
   group: "Start"
   subject: "connection and readiness"
@@ -28,9 +28,14 @@ report them as separate modules; never use the canonical illustrative portfolio 
 1. Check that GradientCIO tools are available (search for `GradientCIO`). If none appear, the connector is not
    connected. The plugin bundles it (`https://mcp.gradientcio.com/mcp`), so tell the user to open their connector
    settings, find **GradientCIO** and sign in. Still produce the PDF with signal `not_ready` and the steps to fix.
+   If Claude reports `tool_discovery_unavailable`, distinguish that temporary catalog failure from a missing sign-in.
+   If capability discovery is callable and says a named tool is available in this organization but Claude cannot find it,
+   search for the exact tool name after refreshing the connector and starting a new conversation.
 2. Call `list_organizations`. An auth error means the sign-in expired or lacks scopes: ask the user to reconnect.
-   If more than one organization is returned and the user has not named one, ask which to check.
-   Record `licensed_modules` and `role`.
+   If exactly one organization is returned and none was requested, use it. If the user names an organization, use its
+   unambiguously matched returned ID. If several are returned and none was named, or the named organization cannot
+   be resolved, ask which to check and wait before any organization-scoped call. Do not silently use the OAuth-bound
+   default when several choices exist. Record `licensed_modules` and `role`.
 ## 2. Access and data readiness
 1. Call `get_gradient_capabilities` with the `organization_id` and `detail: "summary"`, omitting `scope`. Never call `detail: "full"` without an explicit `tools` array of up to 10 tool names (pass `tools: []` for chart packs only):
    - `product_entitlements` = commercial licenses; `capability_access_modes` = each capability's `live`,
@@ -45,6 +50,10 @@ report them as separate modules; never use the canonical illustrative portfolio 
    - `coverage[]`: domain, status (`available`, `conditional`, `unavailable`), `as_of`.
    Summary intentionally omits per-backend readiness. Request `detail: "full"` only with an explicit
    `tools` array of up to 10 names when diagnosing those details; pass `tools: []` for chart packs only.
+   Verify that the returned `organization_context.clerk_organization_id` matches the selected organization.
+   If a probe returns assumption-set metadata, `selection_basis: "none"` with a system baseline means a default
+   fallback, not an explicit or saved selection. An assumption-set catalog has no aggregate data vintage;
+   do not present its retrieval time as the assumptions' source date.
 2. Save the summary response, then validate the machine-readable `minimum_connector_contract` in
    `references/contracts.json`:
 
@@ -71,28 +80,16 @@ report them as separate modules; never use the canonical illustrative portfolio 
    portfolio import, validate `gradient-portfolio-import governed`; for private-markets PME, validate `gradient-idd-private-markets-pme live`.
 4. Report status from `references/skill-requirements.md`; omit dates and do not invoke Blocked or Paused workflows. Manager evaluation requires live-series discovery; known-ID analytics do not suffice. It is a product—not connection, OAuth, or setup—limitation.
 ## 3. Contract self-test
-Run the probes in `references/contract-checks.md`. The **standard** set is the
-quick Core readiness set. The **full read** set adds only active Core probes;
-run it for a health check, self-test, or after a plugin update. The four private-markets PME diagnostics
-are **optional**, outside minimum readiness, and are not part of the default full read. Private-markets
-construction adds one fictional `private_markets_holdings` read probe. The dedicated
-**portfolio-import-governed** defines 11 schema-driven calls and requires an authorized source connector, one provider/account, and one existing Gradient portfolio. It covers all sixteen runtime types, including Phase 4 portfolio/allocation/policy records and Phase 5 public-security, fixed-income, liquidity, classification, pacing, and source-document-reference records through the generic staging path. Its safe
-readiness path stops after preview plus session/history reads. Commit requires runtime "commit_enabled" treatment and current-conversation
-confirmation of the exact displayed diff, issues, controls, digest and receipt; rollback requires a separate
-explicit request with the exact destination-after digest. Monthly returns are month-end, source-reported
-`EntityReturn` records only and never legacy JSONB; benchmark definitions precede dependent assignment
-sessions; assignments target only portfolios, allocations, commitments, or overlays, with weights only on
-allocations. A client-owned scheduled task may stage only with `approval_surface: "gradient_ui"` and return
-`review_url`; every v1 run requires Gradient UI review and never auto-commits in Claude. This is connector
-ingest, not Gradient UI file upload. The complete default matrix is 37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48 when
-all eleven governed portfolio-import definitions are authorized. Running the optional PME diagnostics adds four calls.
-For automation, read `references/health-check.md`.
+Run `references/contract-checks.md`: **standard** for quick Core readiness, **full read** for self-tests and plugin updates.
+The default matrix is 37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48 with import probes. Running the optional PME diagnostics adds four calls. For automation see `references/health-check.md`.
+The 11 optional **portfolio-import-governed** probes require an authorized source, one provider/account, and one
+existing destination. Follow the detailed import contract in `references/contract-checks.md`. Readiness stops after
+preview and session/history reads; never commit or roll back as part of setup.
 The full set must verify expected-return provenance inputs for policy
 (`user × policy_targets`), ex-ante attribution
 (`user × current_actual` and `cma_implied × current_actual`), and CMA portfolio analytics
 (`cma_implied × policy_targets` for this governed probe), plus Strategy Lab demo session and expected-statistics illustrative provenance (`provenance.data_scope.kind = "illustrative"`). These demo probes cannot verify live organization-owned series. For each probe, record pass, fail (with error code and HTTP status) or not run (state the entitlement, access or fixture prerequisite), and the
-response `as_of`. Resolve `depends_on` arguments with `check_contract.py --resolve-args`; do not manually
-copy or invent chained IDs.
+response `as_of`. Resolve `depends_on` arguments with `check_contract.py --resolve-args`, adding `--organization-id <selected ID>` for a multi-org response. Do not copy or invent chained IDs.
 
 For a saved response file you can check required paths with
 `python <this skill's directory>/scripts/check_contract.py <this skill's directory>/references/contracts.json <probe_id> <response.json>`.
@@ -100,12 +97,8 @@ For a saved response file you can check required paths with
 Treat every failed probe as a finding: quote the error code, HTTP status and request ID so the user can send
 it to Gradient support. Do not replace a failed result with a local calculation or infer an empty result.
 ## 4. Branding
-Check the plugin's `branding.json` (plugin root). `brand: "gradient"` is the explicit default and renders
-the GradientCIO mark. An empty `client_name` is intentional in the public marketplace package; it prevents a
-client identity from shipping to every installer and is not an unbranded-report failure. Say how to apply
-client branding: an administrator sets the client name and logo before distributing a private client build
-(`python tools/set_branding.py` at the plugin root); for one report, give a name and logo in the conversation
-and the skill renders with `--brand`.
+Check the plugin's `branding.json`. `brand: "gradient"` with an empty `client_name` is the public default,
+not a failure. For private builds use `python tools/set_branding.py`; for one report use `--brand`.
 ## 5. Build the report
 Write and validate `report.json` (JSON block mode, see `${CLAUDE_PLUGIN_ROOT}/shared/report-style.md`). Select PDF by default;
 select PPTX when the request says `PowerPoint`, `deck`, `slides` or `.pptx`; select both when it says `both`

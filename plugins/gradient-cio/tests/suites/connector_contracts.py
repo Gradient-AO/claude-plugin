@@ -26,6 +26,49 @@ HEALTH_MANIFEST_BUILDER = (
 )
 
 
+def check_setup_organization_selection():
+    with tempfile.TemporaryDirectory() as name:
+        directory = pathlib.Path(name)
+        org_path = directory / "orgs.json"
+        first = {"id": "org_example_office", "name": "Example Office", "is_default": True}
+        second = {"id": "org_example_treasury", "name": "Example Treasury", "is_default": False}
+
+        def resolve(*extra):
+            return subprocess.run(
+                [
+                    sys.executable, str(CONTRACT_CHECKER), "--resolve-args",
+                    str(CONTRACTS), "capabilities_summary", name, *extra,
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+
+        org_path.write_text(json.dumps({"organizations": [first, second]}), encoding="utf-8")
+        ambiguous = resolve()
+        explicit = resolve("--organization-id", second["id"])
+        invalid = resolve("--organization-id", "org_example_unknown")
+        org_path.write_text(json.dumps({"organizations": [first]}), encoding="utf-8")
+        single = resolve()
+        check(
+            ambiguous.returncode == 1 and "multiple organizations" in ambiguous.stdout,
+            "setup argument resolution requires a choice even when one of several orgs is the default",
+        )
+        check(
+            explicit.returncode == 0 and json.loads(explicit.stdout)["organization_id"] == second["id"],
+            "setup sends the explicitly selected non-default organization",
+        )
+        check(
+            invalid.returncode == 1 and "must match exactly one" in invalid.stdout,
+            "setup rejects an organization that was not returned",
+        )
+        check(
+            single.returncode == 0 and json.loads(single.stdout)["organization_id"] == first["id"],
+            "setup uses the sole returned organization",
+        )
+
+
 def reconcile_connector_tool_surface(public_tools, surface):
     advertised = list(surface.get("advertised_tools", []))
     exclusions = surface.get("exclusions", {})
@@ -120,6 +163,7 @@ def health_manifest_contract():
 
 
 def contract_manifest():
+    check_setup_organization_selection()
     """Validate the active connector manifest and setup guidance."""
     contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
     probes = contracts["probes"]
@@ -173,11 +217,11 @@ def contract_manifest():
         "setup probe counts are derived from the active contract manifest",
     )
     check(
-        "`list_portfolios` is scoped by the connector's verified authentication context"
+        "Pass the chosen `organization_id` from `list_organizations` to `list_portfolios`"
         in normalized_requirements
-        and "it does not accept an `organization_id` argument"
+        and "Verify the returned organization matches the chosen ID"
         in normalized_requirements,
-        "portfolio listing guidance uses verified auth scope without an organization argument",
+        "portfolio listing guidance uses the explicit organization and verifies the response",
     )
 
     check(
