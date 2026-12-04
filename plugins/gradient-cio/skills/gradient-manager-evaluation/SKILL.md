@@ -1,6 +1,6 @@
 ---
 name: gradient-manager-evaluation
-description: "[Blocked] Product limitation: create benchmark-relative manager evaluation reports only after eligible live-series discovery is available. For available workflows use gradient-menu."
+description: "[On hold] Create benchmark-relative manager evaluation reports after eligible live-series discovery is available. No ETA announced. For available workflows use gradient-menu."
 metadata:
   version: "4.1.0"
   style_contract: "2.3.0"
@@ -23,9 +23,9 @@ metadata:
 Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE_PLUGIN_ROOT}/shared/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
 
 
-## Current status
+## On hold — no ETA announced
 
-**Blocked by a product limitation — eligible live manager return-series
+**On hold because of a product limitation — eligible live manager return-series
 discovery is not available on the public connector**
 (`manager_return_series_discovery_unavailable`, a plugin status code).
 Complete readiness requires discovery of an eligible live manager series plus
@@ -38,7 +38,7 @@ does not make this named-manager report available. See
 substitute illustrative series or call removed discovery, screening, ranking,
 or diligence tools. Report this as a product limitation—not a connection,
 OAuth, or setup failure—point to `gradient-menu` for available workflows, and
-stop without a PDF or a promised resumption date. The contracts below are
+stop without a PDF. No ETA has been announced. The contracts below are
 inactive while this workflow is blocked.
 
 Produce a sourced manager-evaluation report in exactly one mode:

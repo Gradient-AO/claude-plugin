@@ -50,19 +50,14 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 | `gradient-tactical-dashboard` | Create a Tactical Dashboard Quick Take comparing Gradient momentum, signals and long-run assumptions. Triggers: 'tactical dashboard', 'monthly scorecard', 'TAA post', 'momentum vs value', 'where signals disagree'. | research,gradientSignals |
 | `gradient-ask-gradient` | Create an Ask Gradient Quick Take answering one investment question with Gradient data. Triggers: 'Ask Gradient post', 'investment Q&A', 'one question post', 'Gradient demo post', 'turn this answer into social content'. | research,gradientSignals |
 
-### Blocked
+### On hold
 
 | Skill | Produces / routes | Modules |
 |---|---|---|
-| `gradient-manager-evaluation` | Product limitation: eligible live manager return-series discovery is not available on the public connector. (`manager_return_series_discovery_unavailable`) | strategyLab |
-
-### Paused
-
-| Skill | Produces / routes | Modules |
-|---|---|---|
-| `gradient-odd-report` | Operational diligence is paused by product policy. (`manager_diligence_product_hold`) | firmFundDiligence,research |
-| `gradient-odd-ddq-reconcile` | Operational diligence is paused by product policy. (`manager_diligence_product_hold`) | firmFundDiligence |
-| `gradient-odd-manager-monitor` | Operational diligence is paused by product policy. (`manager_diligence_product_hold`) | firmFundDiligence |
+| `gradient-manager-evaluation` | On hold — Product limitation: eligible live manager return-series discovery is not available on the public connector. No ETA announced. (`manager_return_series_discovery_unavailable`) | strategyLab |
+| `gradient-odd-report` | On hold — Operational diligence is paused by product policy. No ETA announced. (`manager_diligence_product_hold`) | firmFundDiligence,research |
+| `gradient-odd-ddq-reconcile` | On hold — Operational diligence is paused by product policy. No ETA announced. (`manager_diligence_product_hold`) | firmFundDiligence |
+| `gradient-odd-manager-monitor` | On hold — Operational diligence is paused by product policy. No ETA announced. (`manager_diligence_product_hold`) | firmFundDiligence |
 
 <!-- END GENERATED SKILL CATALOG -->
 

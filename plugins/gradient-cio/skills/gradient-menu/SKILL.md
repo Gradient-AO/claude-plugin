@@ -20,12 +20,16 @@ metadata:
 Reply in chat only. Do not generate a readiness report or render a PDF.
 
 For a workflow or skill listing, call `get_gradient_capabilities` with
-`detail: "summary"` before presenting commands. If a summary row is
-ambiguous, request `detail: "full"` with an explicit `tools` array, in batches
+`detail: "compact"` before presenting commands. Use `available_tools` as the
+callable set and `blockers` as the reason a required tool is unavailable. If
+the connector rejects compact detail, retry once with `detail: "summary"` for
+backward compatibility. If a compact blocker or summary row is ambiguous,
+request `detail: "full"` with an explicit `tools` array, in batches
 of at most 10 required tool names. Treat the returned tool rows as the final
 invocation gate: include a Core workflow only when every required tool in
 `references/skill-requirements.md` is present with
-`available: true`, `scoped: true`, and no product hold. Apply the workflow's
+available and has no product hold. For summary/full responses, also require
+`available: true` and `scoped: true`. Apply the workflow's
 `metadata.oauth_scopes` gate as well. Never present Blocked or Paused workflows
 as actionable commands. If capability discovery fails, explain that live availability could not be verified.
 Show only `gradient-menu` and `gradient-setup`; do not infer availability from
@@ -64,7 +68,7 @@ Example: “Review our total portfolio for the quarter.”
 Example: “Draft an IC memo for this allocation change.”
 
 ## Managers
-- `/gradient-cio:gradient-manager-evaluation` [Blocked] — Evaluate named managers against benchmarks and portfolio fit. Next: gradient-menu.
+- `/gradient-cio:gradient-manager-evaluation` [On hold] — Evaluate named managers against benchmarks and portfolio fit. Next: gradient-menu.
 - `/gradient-cio:gradient-idd-private-markets-pme` — Assess private-market performance against public-market equivalents. Next: gradient-decision-ic-memo.
 
 Example: “Assess this manager against its benchmark.”
@@ -78,17 +82,13 @@ Example: “Assess this manager against its benchmark.”
 
 Example: “Create a Portfolio Lens Quick Take on a global 60/40.”
 
-## Blocked
-- `/gradient-cio:gradient-manager-evaluation` — Product limitation: eligible live manager return-series discovery is not available on the public connector. (`manager_return_series_discovery_unavailable`)
+## On hold
+- `/gradient-cio:gradient-manager-evaluation` — On hold — Product limitation: eligible live manager return-series discovery is not available on the public connector. No ETA announced. (`manager_return_series_discovery_unavailable`)
+- `/gradient-cio:gradient-odd-report` — On hold — Operational diligence is paused by product policy. No ETA announced. (`manager_diligence_product_hold`)
+- `/gradient-cio:gradient-odd-ddq-reconcile` — On hold — Operational diligence is paused by product policy. No ETA announced. (`manager_diligence_product_hold`)
+- `/gradient-cio:gradient-odd-manager-monitor` — On hold — Operational diligence is paused by product policy. No ETA announced. (`manager_diligence_product_hold`)
 
-Example: “Show workflows waiting on connector support.”
-
-## Paused
-- `/gradient-cio:gradient-odd-report` — Operational diligence is paused by product policy. (`manager_diligence_product_hold`)
-- `/gradient-cio:gradient-odd-ddq-reconcile` — Operational diligence is paused by product policy. (`manager_diligence_product_hold`)
-- `/gradient-cio:gradient-odd-manager-monitor` — Operational diligence is paused by product policy. (`manager_diligence_product_hold`)
-
-Example: “Show workflows paused by product policy.”
+Example: “Show workflows currently on hold.”
 
 Recommend one command when the task is clear. For multi-step work, name the first command and its likely hand-off.
 <!-- END GENERATED SKILL MENU -->

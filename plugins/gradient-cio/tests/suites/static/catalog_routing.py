@@ -77,17 +77,12 @@ def catalog_routing_checks():
             len(description) <= 300,
             f"{s.name}: description at most 300 characters ({len(description)})",
         )
-        if status == "paused":
+        if status in {"paused", "blocked"}:
             check(
-                description.startswith("[Paused — operational diligence on hold] ")
+                description.startswith("[On hold] ")
+                and "No ETA announced." in description
                 and "Triggers:" not in description,
-                f"{s.name}: paused description has [Paused] prefix and no active Triggers",
-            )
-        elif status == "blocked":
-            check(
-                description.startswith("[Blocked] Product limitation: ")
-                and "Triggers:" not in description,
-                f"{s.name}: blocked description names the product limitation and has no active Triggers",
+                f"{s.name}: held description uses the shared On hold label, ETA policy, and no active Triggers",
             )
         else:
             check(

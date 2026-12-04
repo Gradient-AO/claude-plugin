@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.17.0
+- Added a read-only one-call-per-tool health manifest with explicit mutation, hold, availability, and fixture skips.
+- Switched the workflow menu to compact capability discovery with backward-compatible summary fallback and structured reconnect blockers.
+- Standardized manager evaluation and operational diligence as **On hold**, preserving internal reason codes and showing **No ETA announced**.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.16.0
 - Made workflow menu recommendations caller-aware: Core skills are shown only when their required connector tools pass scope, entitlement, availability, and product-hold gates.
 - Hid scope-gated portfolio-import and product-held diligence tools from actionable discovery, clarified manager-evaluation product limitations, and documented verified-organization portfolio scoping.

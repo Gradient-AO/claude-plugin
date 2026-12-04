@@ -1,6 +1,6 @@
 ---
 name: gradient-odd-manager-monitor
-description: "[Paused — operational diligence on hold] Create a monitoring digest or triage a diligence roster. For connection readiness use gradient-setup."
+description: "[On hold] Create a monitoring digest or triage a diligence roster after the product hold is lifted. No ETA announced. For connection readiness use gradient-setup."
 metadata:
   version: "5.8.0"
   style_contract: "2.3.0"
@@ -23,14 +23,14 @@ metadata:
 Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE_PLUGIN_ROOT}/shared/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
 
 
-## Paused — operational diligence on hold
+## On hold — no ETA announced
 
 Manager diligence is temporarily held. Roster, monitoring, review, and
 findings tools are not in the client tool list. Do not call them.
 `get_gradient_capabilities` reports `manager_diligence_product_hold`. Do not
 produce a digest or triage from inferred evidence, and do not schedule
 monitoring. Mark diligence `Not assessed — operational diligence paused`,
-direct the user to `gradient-setup`, and stop. No resumption date is confirmed.
+direct the user to `gradient-setup`, and stop. No ETA has been announced.
 
 Produce one organization-wide report in exactly one mode:
 
