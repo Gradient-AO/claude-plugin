@@ -17,7 +17,7 @@ metadata:
 
 # Gradient setup and readiness check
 
-Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE_PLUGIN_ROOT}/shared/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
+Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE_PLUGIN_ROOT}/shared/contracts/expected-return-sources.md` and apply its labels.
 Use when the user is new to the Gradient skills, says "set up Gradient", "get started", "is Gradient connected", "what is ready for my organization", "check my access", "health check", "self-test", or another Gradient skill fails because the connector is missing, unauthorized or returning errors. For only "what can I do?" or
 "show commands", use `gradient-menu`. Also use this readiness check after a plugin update.
 The deliverable is a short branded **"Gradient Readiness Report"**, plus a three-line chat summary and two or
@@ -53,7 +53,7 @@ report them as separate modules; never use the canonical illustrative portfolio 
      <this skill's directory>/references/contracts.json <capabilities-response.json>
    ```
 
-   This requires service version 0.11.1 or newer, compatibility epoch 4, every required public tool, and a
+   This requires service version 0.12.0 or newer, compatibility epoch 4, every required public tool, and a
    coherent `capability_access_modes` map whose modes agree with `effective_capabilities`.
    On failure, stop before skill or probe execution, mark the connector `not_ready`, quote the validator
    failure, and tell the user to update or reconnect GradientCIO. Do not replace missing connector
@@ -69,7 +69,7 @@ report them as separate modules; never use the canonical illustrative portfolio 
    `check_contract.py --validate-mode <contracts.json>
    gradient-allocation-study <mode> <capabilities-response.json> [<response-directory>]`. Without `<response-directory>`, this is a capability-only check (tools advertised and available, runtime probes unverified); pass `<response-directory>` after running the required probes to verify runtime mode readiness. Never infer that a particular view works from service liveness or grant a runtime mode pass when a required probe fails. For
    portfolio import, validate `gradient-portfolio-import governed`; for private-markets PME, validate `gradient-idd-private-markets-pme live`.
-4. Report Core, Blocked, or Paused separately from runtime readiness. For Blocked or Paused, use the reason and code in `references/skill-requirements.md`; omit unconfirmed dates and do not invoke those workflows.
+4. Report status from `references/skill-requirements.md`; omit dates and do not invoke Blocked or Paused workflows. Manager evaluation requires live-series discovery; known-ID analytics do not suffice. It is a product—not connection, OAuth, or setup—limitation.
 ## 3. Contract self-test
 Run the probes in `references/contract-checks.md`. The **standard** set is the
 quick Core readiness set. The **full read** set adds only active Core probes;

@@ -38,6 +38,10 @@ EXPECTED_RETURN_SKILLS = frozenset(
 )
 TARGETED_FILES = {
     (
+        "skills/gradient-setup/references/skill-requirements.md",
+        "references/skill-requirements.md",
+    ): frozenset({"gradient-menu"}),
+    (
         "shared/contracts/expected-return-sources.md",
         "references/contracts/expected-return-sources.md",
     ): EXPECTED_RETURN_SKILLS,

@@ -26,21 +26,39 @@ def reconcile_connector_tool_surface(public_tools, surface):
     advertised = list(surface.get("advertised_tools", []))
     exclusions = surface.get("exclusions", {})
     bundle_exclusions = list(exclusions.get("unused_import_bundle_lifecycle", []))
-    held_exclusions = list(exclusions.get("held_diligence_tools", []))
-    excluded = set(bundle_exclusions) | set(held_exclusions)
+    stale_direct_calls = list(exclusions.get("stale_direct_call_tools", []))
+    expected_stale_direct_calls = {
+        "get_diligence_roster_funds",
+        "get_fund_diligence_monitoring",
+        "get_fund_diligence_review",
+        "get_manager_diligence_findings",
+    }
+    excluded = set(bundle_exclusions)
     public_set = set(public_tools)
     advertised_set = set(advertised)
     errors = []
     if advertised != sorted(advertised_set):
         errors.append("advertised_tools must be unique sorted strings")
-    if len(bundle_exclusions) + len(held_exclusions) != len(excluded):
-        errors.append("exclusions overlap across categories")
+    if stale_direct_calls != sorted(set(stale_direct_calls)):
+        errors.append("stale_direct_call_tools must be unique sorted strings")
+    if set(stale_direct_calls) != expected_stale_direct_calls:
+        errors.append("stale direct-call policy mismatch")
     stale_exclusions = sorted(excluded - advertised_set)
     if stale_exclusions:
         errors.append(f"stale exclusions not on server: {stale_exclusions}")
+    advertised_stale_calls = sorted(set(stale_direct_calls) & advertised_set)
+    if advertised_stale_calls:
+        errors.append(
+            f"stale direct-call tools advertised by server: {advertised_stale_calls}"
+        )
     leaked_exclusions = sorted(excluded & public_set)
     if leaked_exclusions:
         errors.append(f"excluded tools present in public-tools.json: {leaked_exclusions}")
+    leaked_stale_calls = sorted(set(stale_direct_calls) & public_set)
+    if leaked_stale_calls:
+        errors.append(
+            f"stale direct-call tools present in public-tools.json: {leaked_stale_calls}"
+        )
     unaccounted_server_tools = sorted(advertised_set - (public_set | excluded))
     if unaccounted_server_tools:
         errors.append(f"unaccounted server tools: {unaccounted_server_tools}")
@@ -90,6 +108,9 @@ def contract_manifest():
     contract_guidance = CONTRACT_CHECKS.read_text(encoding="utf-8")
     normalized_setup_guidance = " ".join(setup_guidance.split())
     normalized_contract_guidance = " ".join(contract_guidance.split())
+    normalized_requirements = " ".join(
+        SKILL_REQUIREMENTS.read_text(encoding="utf-8").split()
+    )
     check(
         "37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48"
         in normalized_setup_guidance
@@ -99,6 +120,13 @@ def contract_manifest():
         and "`optional`: 4 private-markets PME diagnostics"
         in normalized_contract_guidance,
         "setup probe counts are derived from the active contract manifest",
+    )
+    check(
+        "`list_portfolios` is scoped by the connector's verified authentication context"
+        in normalized_requirements
+        and "it does not accept an `organization_id` argument"
+        in normalized_requirements,
+        "portfolio listing guidance uses verified auth scope without an organization argument",
     )
 
     check(
@@ -118,7 +146,7 @@ def contract_manifest():
         not surface_errors
         and connector_surface.get("service_version") == minimum.get("minimum_service_version")
         and connector_surface.get("compatibility_epoch") == minimum.get("compatibility_epoch")
-        and len(connector_surface.get("advertised_tools", [])) == 53,
+        and len(connector_surface.get("advertised_tools", [])) == 49,
         "shared public-tool catalog accounts for every advertised connector tool and explicit exclusion"
         + (f": {surface_errors}" if surface_errors else ""),
     )
@@ -148,8 +176,8 @@ def contract_manifest():
             **connector_surface,
             "exclusions": {
                 **connector_surface["exclusions"],
-                "held_diligence_tools": [
-                    *connector_surface["exclusions"]["held_diligence_tools"],
+                "stale_direct_call_tools": [
+                    *connector_surface["exclusions"]["stale_direct_call_tools"],
                     "retired_diligence_tool",
                 ],
             },
@@ -158,7 +186,7 @@ def contract_manifest():
     check(
         any("unaccounted server tools" in err for err in added_tool_errors)
         and any("plugin tools absent from server surface" in err for err in removed_tool_errors)
-        and any("stale exclusions" in err for err in stale_exclusion_errors),
+        and any("stale direct-call policy mismatch" in err for err in stale_exclusion_errors),
         "connector surface reconciliation fails on tool additions, removals and stale exclusions",
     )
     manifest_errors = validate_contract_manifest(contracts, public_tools)
@@ -178,7 +206,7 @@ def contract_manifest():
     )
     check(
         contracts.get("version") == "2026-12-03"
-        and minimum.get("minimum_service_version") == "0.11.1"
+        and minimum.get("minimum_service_version") == "0.12.0"
         and minimum.get("compatibility_epoch") == 4
         and set(minimum.get("required_tools", []))
         == set(minimum.get("required_response_field_paths", {}))
@@ -274,6 +302,12 @@ def contract_manifest():
     )
 
     requirements = SKILL_REQUIREMENTS.read_text(encoding="utf-8")
+    manager_evaluation = (
+        SETUP_SKILL.parents[1]
+        / "gradient-manager-evaluation"
+        / "SKILL.md"
+    ).read_text(encoding="utf-8")
+    normalized_manager_evaluation = " ".join(manager_evaluation.split())
     check(
         all(status in requirements for status in ("| Core |", "| Blocked |", "| Paused |"))
         and "Do not probe Blocked or Paused workflows" in contract_guidance
@@ -286,13 +320,23 @@ def contract_manifest():
         and all(tool not in contract_guidance for tool in removed_tools),
         "setup guidance reports statuses and excludes held probes",
     )
+    check(
+        "Complete readiness requires discovery of an eligible live manager series"
+        in normalized_manager_evaluation
+        and "product limitation—not a connection, OAuth, or setup failure"
+        in normalized_manager_evaluation
+        and "route to `gradient-setup`" not in manager_evaluation
+        and "Successful point reads, compare calls, or relative-return calls"
+        in requirements,
+        "manager evaluation is blocked by product capability, not connector setup",
+    )
     requirement_tokens = set(re.findall(
         r"\b(?:get|list|run|analyze|build|commit|compare|create|extract|log|preview|"
         r"reconcile|rollback|save|screen|search|update|upload|batch)_[a-z0-9_]+\b",
         requirements,
     ))
     documented_hold_only_tools = set(
-        connector_surface.get("exclusions", {}).get("held_diligence_tools", [])
+        connector_surface.get("exclusions", {}).get("stale_direct_call_tools", [])
     )
     unknown_requirement_tools = requirement_tokens - (
         set(public_tools) | documented_hold_only_tools
@@ -920,6 +964,16 @@ def contract_checker():
                 "cross_sectional_stats": {"grand_sharpe_ratio": 0.45},
                 "provenance": {
                     "as_of": "2026-11-30",
+                    "source_as_of": "2026-11-30",
+                    "freshness": {
+                        "status": "current",
+                        "as_of": "2026-11-30",
+                        "basis": "seed_pinned_fixture_clock",
+                        "sources": [{
+                            "reference": "gradient://strategy-lab/demo",
+                            "as_of": "2026-11-30",
+                        }],
+                    },
                     "data_scope": {"kind": "live", "label": "Live"},
                 },
                 "validation": {"status": "passed"},

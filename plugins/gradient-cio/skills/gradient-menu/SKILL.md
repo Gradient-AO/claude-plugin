@@ -17,7 +17,22 @@ metadata:
 
 # GradientCIO Skill Menu
 
-Reply in chat only. Do not run the connector, generate a readiness report, or render a PDF.
+Reply in chat only. Do not generate a readiness report or render a PDF.
+
+For a workflow or skill listing, call `get_gradient_capabilities` with
+`detail: "summary"` before presenting commands. If a summary row is
+ambiguous, request `detail: "full"` with an explicit `tools` array, in batches
+of at most 10 required tool names. Treat the returned tool rows as the final
+invocation gate: include a Core workflow only when every required tool in
+`references/skill-requirements.md` is present with
+`available: true`, `scoped: true`, and no product hold. Apply the workflow's
+`metadata.oauth_scopes` gate as well. Never present Blocked or Paused workflows
+as actionable commands. If capability discovery fails, explain that live availability could not be verified.
+Show only `gradient-menu` and `gradient-setup`; do not infer availability from
+this static catalog.
+
+The generated catalog below is the installed workflow inventory, not evidence
+that every command is usable by the current caller. Filter it before replying.
 
 For a plugin version or update-status request, read
 `references/plugin-release.json` and report its `release_version` as the
@@ -49,7 +64,7 @@ Example: “Review our total portfolio for the quarter.”
 Example: “Draft an IC memo for this allocation change.”
 
 ## Managers
-- `/gradient-cio:gradient-manager-evaluation` [Blocked] — Evaluate named managers against benchmarks and portfolio fit. Next: gradient-decision-ic-memo.
+- `/gradient-cio:gradient-manager-evaluation` [Blocked] — Evaluate named managers against benchmarks and portfolio fit. Next: gradient-menu.
 - `/gradient-cio:gradient-idd-private-markets-pme` — Assess private-market performance against public-market equivalents. Next: gradient-decision-ic-memo.
 
 Example: “Assess this manager against its benchmark.”
@@ -64,7 +79,7 @@ Example: “Assess this manager against its benchmark.”
 Example: “Create a Portfolio Lens Quick Take on a global 60/40.”
 
 ## Blocked
-- `/gradient-cio:gradient-manager-evaluation` — Named-manager return-series discovery is not available on the public connector. (`manager_return_series_discovery_unavailable`)
+- `/gradient-cio:gradient-manager-evaluation` — Product limitation: eligible live manager return-series discovery is not available on the public connector. (`manager_return_series_discovery_unavailable`)
 
 Example: “Show workflows waiting on connector support.”
 

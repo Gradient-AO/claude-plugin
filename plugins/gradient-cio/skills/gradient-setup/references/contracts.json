@@ -1,7 +1,7 @@
 {
   "version": "2026-12-03",
   "minimum_connector_contract": {
-    "minimum_service_version": "0.11.1",
+    "minimum_service_version": "0.12.0",
     "compatibility_epoch": 4,
     "required_tools": [
       "build_strategy_lab_session",
@@ -48,9 +48,10 @@
         "benchmarks",
         "benchmarks[0].evidence.market_data_classification",
         "benchmarks[0].evidence.stated_assumptions_validation.status",
-        "demo_set.demo_set_id",
-        "demo_set.manager_fund_series[0].series_id",
-        "demo_set.manager_fund_series[0].get_return_series_query",
+        "pagination.has_more",
+        "pagination.next_cursor",
+        "pagination.total_count",
+        "pagination.sort_order",
         "total_count"
       ],
       "get_capital_market_assumptions": [
@@ -117,6 +118,8 @@
         "aggregates_by_asset_classification.rows[0].fixed_income_metrics.effective_duration",
         "aggregates_by_asset_classification.rows[0].fixed_income_metrics.spread_duration",
         "aggregates_by_asset_classification.rows[0].fixed_income_metrics.yield_to_maturity_decimal",
+        "total_count",
+        "sort_order",
         "factor_currency_exposure",
         "risk_contribution",
         "commitment_pacing",
@@ -158,7 +161,9 @@
         "benchmark_relative.commitments_returned",
         "benchmark_relative.commitments_truncated",
         "benchmark_relative.has_more",
-        "benchmark_relative.next_cursor"
+        "benchmark_relative.next_cursor",
+        "benchmark_relative.total_count",
+        "benchmark_relative.sort_order"
       ],
       "get_portfolio_structure": [
         "portfolio.model_identity.purpose",
@@ -168,12 +173,16 @@
         "nodes[0].factor_mapping.status",
         "nodes[0].factor_mapping.is_proxy",
         "nodes[0].factor_mapping.gradient_owned_proxy",
+        "total_count",
+        "sort_order",
         "coverage.status"
       ],
       "get_private_markets_holdings": [
         "portfolio.portfolio_id",
         "items",
         "aggregates.coverage.status",
+        "total_count",
+        "sort_order",
         "methodology"
       ],
       "get_public_equity_fundamentals": [
@@ -184,12 +193,17 @@
       ],
       "list_organizations": [
         "organizations[0].id",
-        "organizations[0].licensed_modules"
+        "organizations[0].licensed_modules",
+        "total_count",
+        "sort_order"
       ],
       "list_portfolios": [
         "portfolios[0].portfolio_id",
         "portfolios[0].canonical_default",
-        "total_count"
+        "total_count",
+        "has_more",
+        "next_cursor",
+        "sort_order"
       ],
       "run_strategy_lab_expected_statistics": [
         "domain",
@@ -317,6 +331,8 @@
   },
   "envelope": [
     "provenance.as_of",
+    "provenance.source_as_of",
+    "provenance.freshness.status",
     "validation.status"
   ],
   "probes": [
@@ -327,7 +343,9 @@
       "args": {},
       "required": [
         "organizations[0].id",
-        "organizations[0].licensed_modules"
+        "organizations[0].licensed_modules",
+        "total_count",
+        "sort_order"
       ],
       "envelope": false
     },
@@ -419,7 +437,10 @@
         "portfolios[0].record_kind",
         "portfolios[0].base_currency",
         "portfolios[0].canonical_default",
-        "total_count"
+        "total_count",
+        "has_more",
+        "next_cursor",
+        "sort_order"
       ],
       "equals": {
         "portfolios[0].record_kind": "example",
@@ -831,7 +852,9 @@
         "nodes[0].factor_mapping.status",
         "nodes[0].factor_mapping.is_proxy",
         "nodes[0].factor_mapping.gradient_owned_proxy",
-        "coverage.status"
+        "coverage.status",
+        "total_count",
+        "sort_order"
       ]
     },
     {
@@ -880,6 +903,8 @@
         "aggregates_by_asset_classification.rows[0].fixed_income_metrics.spread_duration",
         "aggregates_by_asset_classification.rows[0].fixed_income_metrics.yield_to_maturity_decimal",
         "has_more",
+        "total_count",
+        "sort_order",
         "methodology",
         "lookthrough_13f"
       ],
@@ -922,6 +947,8 @@
         "aggregates.coverage.mapped_company_count",
         "aggregates.coverage.selected_artifact_count",
         "has_more",
+        "total_count",
+        "sort_order",
         "methodology"
       ],
       "equals": {
@@ -1088,7 +1115,9 @@
         "benchmark_relative.commitments_returned",
         "benchmark_relative.commitments_truncated",
         "benchmark_relative.has_more",
-        "benchmark_relative.next_cursor"
+        "benchmark_relative.next_cursor",
+        "benchmark_relative.total_count",
+        "benchmark_relative.sort_order"
       ],
       "equals": {
         "portfolio.record_kind": "example",
@@ -1467,7 +1496,8 @@
       "tool": "get_benchmarks",
       "args": {
         "view": "catalog",
-        "limit": 25
+        "limit": 25,
+        "include_demo_set": true
       },
       "required": [
         "benchmarks",
@@ -1477,7 +1507,11 @@
         "demo_set.manager_fund_series[0].series_id",
         "demo_set.manager_fund_series[0].get_return_series_query",
         "demo_set.benchmark_series[0].series_id",
-        "total_count"
+        "total_count",
+        "pagination.has_more",
+        "pagination.next_cursor",
+        "pagination.total_count",
+        "pagination.sort_order"
       ],
       "equals": {
         "demo_set.demo_set_id": "strategy_lab_core"
