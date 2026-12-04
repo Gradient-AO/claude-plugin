@@ -7,9 +7,9 @@ Step 2). Read `module-scope.md` first.
 Portfolio questions go to Portfolio Analytics: `list_portfolios`, `get_portfolio_exposure`,
 `get_portfolio_structure`, `get_portfolio_historical_returns`,
 `get_portfolio_attribution`, and `check_portfolio_policy`. Strategy Lab rows are optional and run on selected
-return series: pass `return_series_ids` plus the benchmark field required by the loaded compute-tool schema.
-Do not also pass a `strategy_lab_session` stub. They never receive `portfolio_id`. Label the series and date
-coverage and do not present lab results as the portfolio.
+return series: follow the discovery and builder flow in `module-scope.md`; send the selected IDs and any
+required benchmark to the builder, then pass the returned session unchanged. Never pass `portfolio_id`.
+Label the series and date coverage and do not present lab results as the portfolio.
 
 ## 0. Context (header)
 
@@ -17,7 +17,7 @@ coverage and do not present lab results as the portfolio.
 |---|---|---|
 | Organization | `list_organizations` | Ask if more than one and the user hasn't chosen. |
 | Portfolio id and name | `list_portfolios` | Match the user's portfolio by name. Record `data_scope`. |
-| Strategy Lab series | User-supplied `return_series_ids` | Optional. Do not infer from the portfolio ID. |
+| Strategy Lab series | Authorized selected `return_series_ids` | Optional. Discover when supported, otherwise obtain the ID from the selected Strategy Lab workspace. Do not infer it from the portfolio ID. |
 | Capabilities | `get_gradient_capabilities` summary; use a supported scope object only when a matching coverage view applies | Only if a later call fails — preserve tool availability and any matching `scoped_coverage`, and distinguish entitlement from outage in the Not available reason. |
 
 ## Section → tools

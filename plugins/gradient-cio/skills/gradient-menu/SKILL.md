@@ -50,7 +50,7 @@ Example: “Draft an IC memo for this allocation change.”
 
 ## Managers
 - `/gradient-cio:gradient-manager-evaluation` [Blocked] — Evaluate named managers against benchmarks and portfolio fit. Next: gradient-decision-ic-memo.
-- `/gradient-cio:gradient-idd-private-markets-pme` — Assess private-market performance against public-market equivalents. Next: gradient-odd-report, gradient-decision-ic-memo.
+- `/gradient-cio:gradient-idd-private-markets-pme` — Assess private-market performance against public-market equivalents. Next: gradient-decision-ic-memo.
 
 Example: “Assess this manager against its benchmark.”
 
@@ -64,14 +64,14 @@ Example: “Assess this manager against its benchmark.”
 Example: “Create a Portfolio Lens Quick Take on a global 60/40.”
 
 ## Blocked
-- `/gradient-cio:gradient-manager-evaluation` — Public selected manager return-series IDs are not accessible (get_return_series reads illustrative demo_set series only; named client and candidate manager series are not exposed).
+- `/gradient-cio:gradient-manager-evaluation` — Named-manager return-series discovery is not available on the public connector. (`manager_return_series_discovery_unavailable`)
 
 Example: “Show workflows waiting on connector support.”
 
 ## Paused
-- `/gradient-cio:gradient-odd-report` — Operational diligence is paused by product policy.
-- `/gradient-cio:gradient-odd-ddq-reconcile` — Operational diligence is paused by product policy.
-- `/gradient-cio:gradient-odd-manager-monitor` — Operational diligence is paused by product policy.
+- `/gradient-cio:gradient-odd-report` — Operational diligence is paused by product policy. (`manager_diligence_product_hold`)
+- `/gradient-cio:gradient-odd-ddq-reconcile` — Operational diligence is paused by product policy. (`manager_diligence_product_hold`)
+- `/gradient-cio:gradient-odd-manager-monitor` — Operational diligence is paused by product policy. (`manager_diligence_product_hold`)
 
 Example: “Show workflows paused by product policy.”
 

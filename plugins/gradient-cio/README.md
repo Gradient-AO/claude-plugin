@@ -54,15 +54,15 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 
 | Skill | Produces / routes | Modules |
 |---|---|---|
-| `gradient-manager-evaluation` | [Blocked — see gradient-setup] Create benchmark-relative manager evaluation reports. For connection readiness use gradient-setup. | strategyLab |
+| `gradient-manager-evaluation` | Named-manager return-series discovery is not available on the public connector. (`manager_return_series_discovery_unavailable`) | strategyLab |
 
 ### Paused
 
 | Skill | Produces / routes | Modules |
 |---|---|---|
-| `gradient-odd-report` | [Paused — operational diligence on hold] Create full or comparative operational due-diligence reports for managers or funds, including Form ADV and GIPS evidence. For connection readiness use gradient-setup. | firmFundDiligence,research |
-| `gradient-odd-ddq-reconcile` | [Paused — operational diligence on hold] Create a DDQ reconciliation report against Form ADV evidence. For connection readiness use gradient-setup. | firmFundDiligence |
-| `gradient-odd-manager-monitor` | [Paused — operational diligence on hold] Create a monitoring digest or triage a diligence roster. For connection readiness use gradient-setup. | firmFundDiligence |
+| `gradient-odd-report` | Operational diligence is paused by product policy. (`manager_diligence_product_hold`) | firmFundDiligence,research |
+| `gradient-odd-ddq-reconcile` | Operational diligence is paused by product policy. (`manager_diligence_product_hold`) | firmFundDiligence |
+| `gradient-odd-manager-monitor` | Operational diligence is paused by product policy. (`manager_diligence_product_hold`) | firmFundDiligence |
 
 <!-- END GENERATED SKILL CATALOG -->
 

@@ -13,7 +13,23 @@ catalog at `${CLAUDE_PLUGIN_ROOT}/shared/public-tools.json`.
 - `construction-private-markets`: 1 mode-specific holdings read.
 - `portfolio-import-governed`: 11 schema-driven import calls.
 
-Do not probe Blocked or Paused workflows.
+Do not probe Blocked or Paused workflows. The capabilities summary probe
+checks the advertised hold without invoking diligence tools. The GRIP probe
+checks that availability reasons are delivered, not that today's reading is
+publishable. See `references/contracts/grip-interpretation.md`.
+
+The full historical returns probe checks projection on the managed example
+portfolio. For a public-data field discovery example with no portfolio,
+see `shared/contracts/mcp-evidence-and-analytics.md`. Do not require additive
+per-view catalogs or new eligibility hints from every epoch-4 connector.
+
+The Strategy Lab demo probes cannot certify organization-owned series access.
+When separately verifying that path on authorized data, use the installed
+schema and `shared/module-scope.md`; never save private responses or IDs to
+the public repository. If a PME builder is unavailable or has no session,
+record its returned reason and skip the dependent compute call. An unavailable
+builder does not pass the optional eligible-fixture diagnostic; the compute
+probe requires `has_sufficient_data: true` and does not change Core readiness.
 
 ## Expected-return provenance checks
 

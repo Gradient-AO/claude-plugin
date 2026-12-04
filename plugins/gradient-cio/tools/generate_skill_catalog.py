@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import re
 import sys
 from pathlib import Path
 
@@ -81,12 +82,14 @@ def descriptions() -> dict[str, dict[str, str]]:
             raise ValueError(f"{skill_file}: unsupported group {data['group']}")
         if data["status"] not in STATUSES:
             raise ValueError(f"{skill_file}: unsupported status {data['status']}")
-        if data["status"] in {"blocked", "paused"} and not data.get(
-            "status_reason"
-        ):
-            raise ValueError(
-                f"{skill_file}: {data['status']} skill requires status_reason"
-            )
+        if data["status"] in {"blocked", "paused"}:
+            if not data.get("status_reason") or not re.fullmatch(
+                r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", data.get("status_reason_code", "")
+            ):
+                raise ValueError(
+                    f"{skill_file}: {data['status']} skill requires status_reason "
+                    "and a snake_case status_reason_code"
+                )
         if not data["menu_order"].isdigit():
             raise ValueError(f"{skill_file}: menu_order must be an integer")
         if len(summary.split()) > 12:
@@ -97,6 +100,7 @@ def descriptions() -> dict[str, dict[str, str]]:
             "description": description,
             "summary": summary,
             "status_reason": data.get("status_reason", ""),
+            "status_reason_code": data.get("status_reason_code", ""),
             "domain_listing": data.get("domain_listing", ""),
             "oauth_scopes": data.get("oauth_scopes", ""),
             **{key: data[key] for key in required_metadata},
@@ -146,6 +150,10 @@ def readme_modules_cell(item: dict[str, str]) -> str:
     return f"{item['modules']} ({scope_label})"
 
 
+def status_note(item: dict[str, str]) -> str:
+    return f"{item['status_reason']} (`{item['status_reason_code']}`)"
+
+
 def readme_catalog(items: dict[str, dict[str, str]]) -> str:
     """Build the grouped README catalog from frontmatter descriptions."""
     lines = [
@@ -164,7 +172,9 @@ def readme_catalog(items: dict[str, dict[str, str]]) -> str:
             "|---|---|---|",
         ))
         lines.extend(
-            f"| `{name}` | {item['description']} | {readme_modules_cell(item)} |"
+            f"| `{name}` | "
+            f"{status_note(item) if item['status_reason_code'] else item['description']} "
+            f"| {readme_modules_cell(item)} |"
             for name, item in rows
         )
         lines.append("")
@@ -230,7 +240,7 @@ def menu_catalog(items: dict[str, dict[str, str]]) -> str:
             continue
         lines.append(f"## {status}")
         lines.extend(
-            f"- `/{plugin_name}:{name}` — {item['status_reason']}"
+            f"- `/{plugin_name}:{name}` — {status_note(item)}"
             for name, item in rows
         )
         lines.extend(("", f'Example: “{EXAMPLES[status]}”', ""))

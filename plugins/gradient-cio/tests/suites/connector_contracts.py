@@ -177,7 +177,7 @@ def contract_manifest():
         "every active contract tool is present in the shared catalog",
     )
     check(
-        contracts.get("version") == "2026-11-03"
+        contracts.get("version") == "2026-12-03"
         and minimum.get("minimum_service_version") == "0.11.1"
         and minimum.get("compatibility_epoch") == 4
         and set(minimum.get("required_tools", []))
@@ -320,8 +320,13 @@ def contract_manifest():
     check(
         "scope" not in capabilities_summary.get("args", {})
         and capabilities_summary.get("args", {}).get("detail") == "summary"
-        and capabilities_summary.get("set") == "standard",
-        "standard capability probe is unscoped and excludes held diligence",
+        and capabilities_summary.get("set") == "standard"
+        and capabilities_summary["contains"]["support_policy"] == {
+            "domain": "manager-diligence",
+            "status": "held",
+            "reason": "manager_diligence_product_hold",
+        },
+        "standard capability probe verifies the hold without calling diligence tools",
     )
     sample_portfolio = by_id["sample_portfolio"]
     check(
@@ -513,6 +518,15 @@ def contract_manifest():
         and by_id["strategy_pme"]["depends_on"] == ["strategy_pme_builder"]
         and by_id["strategy_pme_sensitivity"]["depends_on"]
         == ["strategy_pme_sensitivity_builder"]
+        and all(
+            by_id[probe_id]["equals"]["status"] == "available"
+            and "strategy_lab_session" in by_id[probe_id]["non_null"]
+            for probe_id in ("strategy_pme_builder", "strategy_pme_sensitivity_builder")
+        )
+        and all(
+            by_id[probe_id]["equals"]["has_sufficient_data"] is True
+            for probe_id in ("strategy_pme", "strategy_pme_sensitivity")
+        )
         and pme_series_paths <= set(by_id["strategy_pme"].get("required", []))
         and pme_series_paths
         <= set(by_id["strategy_pme_sensitivity"].get("required", [])),

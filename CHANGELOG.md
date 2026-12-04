@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.15.2
+- Added reason codes to blocked manager evaluation and paused operational diligence. Clarified how authorized Strategy Lab series can be used without a saved-portfolio ID, and what to do when connector discovery is unavailable.
+- Centralized GRIP interpretation and blocked Risk Pulse publication on failed saturation calibration. Added field discovery and projection examples and extended setup's epoch-4 read-only checks.
+- Distinguished PME cash-flow readiness, builder and benchmark failures, and usable results without substituting demo evidence or reopening paused diligence.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.15.1
 - Marked `gradient-portfolio-import` as requiring the `portfolio:import` OAuth scope in generated catalog/menu views and updated preflight/contract checks to recognize both `availability_reason: oauth_scope_required` and `missing_oauth_scopes`.
 - Removed the unshipped `show persistent attribution sources` trigger from `gradient-portfolio-attribution` and documented that `compare-lanes` runs in `fallback` until `compare_portfolio_attribution` ships.

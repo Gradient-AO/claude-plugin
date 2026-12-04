@@ -12,6 +12,7 @@ metadata:
   contracts: "odd-evidence"
   handoffs: "gradient-odd-report,gradient-decision-ic-memo"
   status: "paused"
+  status_reason_code: "manager_diligence_product_hold"
   status_reason: "Operational diligence is paused by product policy."
   summary: "Reconcile DDQ answers against Form ADV and surface discrepancies."
 ---
@@ -26,8 +27,9 @@ Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE
 The public DDQ workflow is temporarily unavailable under
 `manager_diligence_product_hold`. Do not call retired extraction,
 reconciliation, preview, or save tools and do not produce a reconciliation
-from inferred filing evidence. Return the typed unavailable result and direct
-the user to `gradient-setup`.
+from inferred filing evidence. Return `Not assessed — operational diligence
+paused` with the hold code, direct the user to `gradient-setup`, and stop.
+No resumption date is confirmed.
 
 Use when a manager DDQ, AIMA/ILPA questionnaire, RFI, or equivalent document
 must be checked against governed Form ADV/Schedule D evidence. Every run

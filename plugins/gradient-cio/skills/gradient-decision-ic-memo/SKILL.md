@@ -51,9 +51,10 @@ When a prior governed workflow supplied a
 `${CLAUDE_PLUGIN_ROOT}/shared/contracts/idd-odd-ic-handoff.schema.json` and carry its
 investment evidence and limitations as separately cited inputs.
 
-Portfolio Analytics owns saved-portfolio evidence. The optional Strategy Lab
-supplement is blocked while selected `return_series_ids` are inaccessible.
-Omit that supplement and mark the memo Partial; do not fail the memo.
+Portfolio Analytics owns saved-portfolio evidence. Use the optional Strategy
+Lab supplement only with authorized, explicitly selected series and a usable
+server-built session as described in `shared/module-scope.md`. If unavailable,
+omit the supplement and mark the memo Partial; do not fail the memo.
 Preserve illustrative labels, typed failures, validation, coverage, methods,
 formula versions, bases, currency, periods, and missing reasons.
 

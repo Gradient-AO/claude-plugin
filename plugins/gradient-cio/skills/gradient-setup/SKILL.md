@@ -69,8 +69,7 @@ report them as separate modules; never use the canonical illustrative portfolio 
    `check_contract.py --validate-mode <contracts.json>
    gradient-allocation-study <mode> <capabilities-response.json> [<response-directory>]`. Without `<response-directory>`, this is a capability-only check (tools advertised and available, runtime probes unverified); pass `<response-directory>` after running the required probes to verify runtime mode readiness. Never infer that a particular view works from service liveness or grant a runtime mode pass when a required probe fails. For
    portfolio import, validate `gradient-portfolio-import governed`; for private-markets PME, validate `gradient-idd-private-markets-pme live`.
-4. Report workflow status separately from runtime readiness: Core, Blocked, or
-   Paused. Do not probe Blocked or Paused workflows.
+4. Report Core, Blocked, or Paused separately from runtime readiness. For Blocked or Paused, use the reason and code in `references/skill-requirements.md`; omit unconfirmed dates and do not invoke those workflows.
 ## 3. Contract self-test
 Run the probes in `references/contract-checks.md`. The **standard** set is the
 quick Core readiness set. The **full read** set adds only active Core probes;
@@ -90,7 +89,7 @@ all eleven governed portfolio-import definitions are authorized. Running the opt
 The full set must verify expected-return provenance inputs for policy
 (`user × policy_targets`), ex-ante attribution
 (`user × current_actual` and `cma_implied × current_actual`), and CMA portfolio analytics
-(`cma_implied × policy_targets` for this governed probe), plus Strategy Lab demo session and expected-statistics illustrative provenance (`provenance.data_scope.kind = "illustrative"`). For each probe, record pass, fail (with error code and HTTP status) or not run (not entitled), and the
+(`cma_implied × policy_targets` for this governed probe), plus Strategy Lab demo session and expected-statistics illustrative provenance (`provenance.data_scope.kind = "illustrative"`). These demo probes cannot verify live organization-owned series. For each probe, record pass, fail (with error code and HTTP status) or not run (state the entitlement, access or fixture prerequisite), and the
 response `as_of`. Resolve `depends_on` arguments with `check_contract.py --resolve-args`; do not manually
 copy or invent chained IDs.
 

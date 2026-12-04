@@ -13,6 +13,7 @@ metadata:
   handoffs: "gradient-odd-report,gradient-odd-ddq-reconcile"
   modes: "digest,triage"
   status: "paused"
+  status_reason_code: "manager_diligence_product_hold"
   status_reason: "Operational diligence is paused by product policy."
   summary: "Monitor manager changes and triage diligence rosters for focused follow-up."
 ---
@@ -28,8 +29,8 @@ Manager diligence is temporarily held. Roster, monitoring, review, and
 findings tools are not in the client tool list. Do not call them.
 `get_gradient_capabilities` reports `manager_diligence_product_hold`. Do not
 produce a digest or triage from inferred evidence, and do not schedule
-monitoring. Mark diligence `Not assessed` and direct the user to
-`gradient-setup`.
+monitoring. Mark diligence `Not assessed — operational diligence paused`,
+direct the user to `gradient-setup`, and stop. No resumption date is confirmed.
 
 Produce one organization-wide report in exactly one mode:
 

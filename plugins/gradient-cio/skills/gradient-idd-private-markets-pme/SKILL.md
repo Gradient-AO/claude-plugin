@@ -10,7 +10,7 @@ metadata:
   menu_order: "20"
   modules: "portfolio,strategyLab"
   contracts: "idd-methodology,idd-odd-ic-handoff"
-  handoffs: "gradient-odd-report,gradient-decision-ic-memo"
+  handoffs: "gradient-decision-ic-memo"
   status: "core"
   summary: "Assess private-market performance against public-market equivalents."
 ---
@@ -44,8 +44,9 @@ Follow the tool order and source roles in `references/data-map.md`:
 1. Resolve the selected portfolio through `list_portfolios` and use its returned `portfolio_id`.
 2. Call `get_portfolio_exposure` for the canonical portfolio and page the relevant private-market classifications to completion. Match the user's target against both returned `manager_name` and `commitment_name`, then use that row's returned `commitment_id`. If more than one row remains plausible, stop and ask with a short list containing only returned `commitment_name`, `commitment_amount`, and NAV (`nav_base`); do not guess. If no canonical row is returned, ask for clarification.
 3. Immediately inspect the matched row's `pme_ready` and `cash_flow_coverage.status`, `reason`, `first_flow_date`, `last_flow_date`, and `flow_count`. If `pme_ready` is not true or coverage is not `available`, fail fast before `get_private_markets_holdings` or `get_benchmarks`. This readiness branch has checked **0 builder paths**.
-   If every returned commitment has `pme_ready=false` or cash-flow coverage is
-   unavailable, return exactly **Not available — no commitment cash flows**.
+   Report the matched commitment's typed reason in chat. An unlinked fund,
+   non-drawdown commitment, unavailable ledger, and empty ledger are distinct;
+   do not say there are no cash flows unless that is what the evidence says.
    Do not build a hollow report.
 4. Query `get_benchmarks` with `view: "catalog"` for one primary candidate using the smallest bounded query practical: apply returned mandate classifications as exact supported filters, set a small `limit`, and widen or page only until one suitable primary is identified. Do not page the full catalog pre-emptively. Use only returned identity and classification fields. For private credit, prefer a returned suitable leveraged-loan or high-yield candidate; never invent or force one.
 5. Call `build_strategy_lab_session` for that primary benchmark with exactly:
@@ -61,7 +62,7 @@ Follow the tool order and source roles in `references/data-map.md`:
 }
 ```
 
-Omit absent optional date bounds. Inspect the builder's `status`, `coverage`, `unavailable_reason`, `error_code`, `request_id`, and provenance IDs. Run `run_strategy_lab_private_markets_pme` only when `status` is `available` and `strategy_lab_session` is non-null; pass that returned session object unchanged. If the primary builder is unavailable, or the primary run returns no usable PME evidence, stop with the canonical chat-only response after **1 builder path**.
+Omit absent optional date bounds. Inspect the builder's `status`, `coverage`, `unavailable_reason`, `error_code`, `request_id`, and provenance IDs. If returned, `pme_commitment_discovery` identifies other commitments with readable cash flows, not confirmed benchmark overlap; use it to explain the prerequisite, never to silently change the selection. Run `run_strategy_lab_private_markets_pme` only when `status` is `available` and `strategy_lab_session` is non-null; pass that returned session object unchanged. If the primary builder is unavailable, or the primary run returns no usable PME evidence, stop with the canonical chat-only response after **1 builder path**. A benchmark-coverage failure after readiness is not a cash-flow, licensing, or product-hold failure.
 
 6. Only after the primary run returns usable PME evidence, call `get_private_markets_holdings` with the canonical IDs. Request holdings, ILPA company detail, and aggregates; paginate until `has_more` is false. Preserve coverage, reconciliation, artifact, exact-cell, and methodology fields as context only.
 7. Only after primary success, finish sensitivity selection with another bounded `get_benchmarks` query. Select one distinct, decision-useful benchmark using returned mandate metadata, then call its builder separately with the same canonical IDs and date bounds. Inspect the same builder fields and, only for an available non-null session, run PME with that session unchanged. Never reuse the primary session. If no distinct suitable sensitivity is returned, retain the primary report and type the sensitivity gap.
@@ -79,7 +80,7 @@ Use this exact canonical chat-only template for readiness failure or zero usable
 
 `PME not available for <commitment> (<portfolio>): <unavailable_reason>. Checked <n> builder path(s) on <date>. [request_id if returned] Next: <one allowed next step>.`
 
-Fill the commitment, portfolio, reason, date, path count, and request ID only from the saved run context and server responses; omit the bracketed request-ID clause when none was returned. For readiness failure, use the returned `cash_flow_coverage.reason` and `<n>` = `0`. The one next step must be limited to supplying or linking the missing dated cash flows, resolving a returned identity ambiguity, restoring access to the typed capability, or repairing the returned benchmark-coverage gap, whichever the returned reason supports.
+Fill the commitment, portfolio, reason, date, path count, and request ID only from the saved run context and server responses; use the actual check date, not a purported observation date. Append the error code, HTTP status, and request ID when returned. For readiness failure, use the returned `cash_flow_coverage.reason` (or state that readiness was not confirmed if no reason was supplied) and `<n>` = `0`. The one next step must match the evidence: supplying or linking missing dated cash flows, selecting an eligible drawdown commitment, resolving identity, restoring access, repairing benchmark coverage, or forwarding the returned error and request ID to support.
 
 Keep investment evidence separate from Form ADV, Form 13F, and other operational evidence. State what would change the conclusion.
 
@@ -100,7 +101,8 @@ Read `${CLAUDE_PLUGIN_ROOT}/shared/report-style.md` and `${CLAUDE_PLUGIN_ROOT}/s
 
 Validate and attach a `gradient-idd-odd-ic-handoff/v1` object using `${CLAUDE_PLUGIN_ROOT}/shared/contracts/idd-odd-ic-handoff.schema.json`. Include canonical or advisory identity status, canonical portfolio and commitment links where the schema permits, both benchmark IDs, evidence, limitations, and benchmark-selection rationale.
 
-A viable fund → `gradient-odd-report`; a commitment decision → `gradient-decision-ic-memo`.
+A commitment decision → `gradient-decision-ic-memo`. Operational diligence
+remains paused; do not route to `gradient-odd-report` or infer diligence from PME.
 
 ## 5. Validate and deliver
 

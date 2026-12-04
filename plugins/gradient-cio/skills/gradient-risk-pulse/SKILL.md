@@ -26,13 +26,20 @@ Each run produces two PNGs (square 1080×1080, portrait 1080×1350), `post_copy.
 ## Workflow
 
 ### 1. Get the data
+Read `references/contracts/grip-interpretation.md` before
+interpreting any score or diagnostic.
+
 Call `get_macro_signals` with `view: "grip_index"`, `envelope: "compact"` and `lookbackDays: 400`. (The `minimal` envelope has returned a contract error.) History comes back 30 rows at a time: call again with `historyCursor` set to `history_truncation.next_cursor` until you have roughly 60 observations or the cursor runs out, and merge the pages by date.
 
 Save one JSON file with: `as_of_date`, `availability`, `index_metadata` (for `laggingSeriesIds`), `current`, `decomposition.pillars` and `decomposition.top_contributors`, the merged `history` (`date`, `gripScore`, `stance`), `provenance` and `validation`. Copy values exactly.
 
 ### 2. Gates (the script enforces these)
 - `validation.status` must be `passed`.
-- **Saturation:** if 10 or more of the last 20 readings are at or above 95 (or `saturationDetected` is `true`), the render stops. A gauge pinned at its ceiling cannot show change; use `--allow-saturated` only for a one-off post that says so explicitly.
+- **Saturation:** inspect the source calibration gate and degradation reasons
+  before rendering. If calibration failed, do not publish a Risk Pulse.
+  The renderer separately blocks a pinned run (10 or more of the last 20
+  readings at or above 95). Use `--allow-saturated` only for a one-off post
+  explicitly explaining a pinned run with otherwise valid calibration.
 - `availability.status` must be `available` or `degraded`. When degraded, the footer automatically names the lagging input; mention it in the evidence note.
 - Data more than 3 business days old stops the render unless the user accepts it (`--allow-stale`).
 
