@@ -1,6 +1,6 @@
 ---
 name: gradient-manager-evaluation
-description: "[Blocked — see gradient-setup] Create benchmark-relative manager evaluation reports. For connection readiness use gradient-setup."
+description: "[Blocked] Product limitation: create benchmark-relative manager evaluation reports only after eligible live-series discovery is available. For available workflows use gradient-menu."
 metadata:
   version: "4.1.0"
   style_contract: "2.3.0"
@@ -10,11 +10,11 @@ metadata:
   menu_order: "10"
   modules: "strategyLab"
   contracts: "idd-methodology,idd-odd-ic-handoff"
-  handoffs: "gradient-decision-ic-memo"
+  handoffs: "gradient-menu"
   modes: "single,fit,compare"
   status: "blocked"
   status_reason_code: "manager_return_series_discovery_unavailable"
-  status_reason: "Named-manager return-series discovery is not available on the public connector."
+  status_reason: "Product limitation: eligible live manager return-series discovery is not available on the public connector."
   summary: "Evaluate named managers against benchmarks and portfolio fit."
 ---
 
@@ -25,15 +25,21 @@ Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE
 
 ## Current status
 
-**Blocked — named-manager return-series discovery is not available on the
-public connector** (`manager_return_series_discovery_unavailable`, a plugin
-status code). An already selected, authorized Strategy Lab series can be
-usable for standalone selected-series analysis; that does not make this
-named-manager report available. See `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md`
-for the distinction. Do not substitute illustrative series or call removed
-discovery, screening, ranking, or diligence tools. Return the blocker, route
-to `gradient-setup`, and stop without a PDF or a promised resumption date.
-The contracts below are inactive while this workflow is blocked.
+**Blocked by a product limitation — eligible live manager return-series
+discovery is not available on the public connector**
+(`manager_return_series_discovery_unavailable`, a plugin status code).
+Complete readiness requires discovery of an eligible live manager series plus
+successful point reads and benchmark-relative analytics. Working
+`get_return_series`, compare, or relative-return calls for already-known IDs do
+not prove that discovery requirement. An already selected, authorized Strategy
+Lab series can still be usable for standalone selected-series analysis; that
+does not make this named-manager report available. See
+`${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md` for the distinction. Do not
+substitute illustrative series or call removed discovery, screening, ranking,
+or diligence tools. Report this as a product limitation—not a connection,
+OAuth, or setup failure—point to `gradient-menu` for available workflows, and
+stop without a PDF or a promised resumption date. The contracts below are
+inactive while this workflow is blocked.
 
 Produce a sourced manager-evaluation report in exactly one mode:
 

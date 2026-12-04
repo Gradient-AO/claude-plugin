@@ -1,7 +1,7 @@
 # Connector contract checks
 
 Validate `contracts.json` before running probes. The connector must satisfy
-service version 0.11.1, compatibility epoch 4, and the shared active-tool
+service version 0.12.0, compatibility epoch 4, and the shared active-tool
 catalog at `${CLAUDE_PLUGIN_ROOT}/shared/public-tools.json`.
 
 ## Probe sets

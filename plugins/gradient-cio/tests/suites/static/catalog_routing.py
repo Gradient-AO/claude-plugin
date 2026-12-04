@@ -48,6 +48,14 @@ def catalog_routing_checks():
         and "individual skill contracts" in normalized_menu,
         "menu reports the overall release without confusing skill contract versions",
     )
+    check(
+        "get_gradient_capabilities" in menu_text
+        and "available: true" in menu_text
+        and "scoped: true" in menu_text
+        and "no product hold" in menu_text
+        and "live availability could not be verified" in normalized_menu,
+        "menu filters actionable skills by live scope, entitlement, and hold state",
+    )
     validator_manifest = json.loads(
         (FIX / "validator-manifest.json").read_text(encoding="utf-8")
     )
@@ -77,9 +85,9 @@ def catalog_routing_checks():
             )
         elif status == "blocked":
             check(
-                description.startswith("[Blocked — see gradient-setup] ")
+                description.startswith("[Blocked] Product limitation: ")
                 and "Triggers:" not in description,
-                f"{s.name}: blocked description has [Blocked] prefix and no active Triggers",
+                f"{s.name}: blocked description names the product limitation and has no active Triggers",
             )
         else:
             check(

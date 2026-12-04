@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.16.0
+- Made workflow menu recommendations caller-aware: Core skills are shown only when their required connector tools pass scope, entitlement, availability, and product-hold gates.
+- Hid scope-gated portfolio-import and product-held diligence tools from actionable discovery, clarified manager-evaluation product limitations, and documented verified-organization portfolio scoping.
+- Updated setup for connector 0.12.0, including governed freshness, canonical metric bases, uniform pagination, opt-in Strategy Lab demo discovery, and pinned contract fixtures.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.15.2
 - Added reason codes to blocked manager evaluation and paused operational diligence. Clarified how authorized Strategy Lab series can be used without a saved-portfolio ID, and what to do when connector discovery is unavailable.
 - Centralized GRIP interpretation and blocked Risk Pulse publication on failed saturation calibration. Added field discovery and projection examples and extended setup's epoch-4 read-only checks.

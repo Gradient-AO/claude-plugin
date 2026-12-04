@@ -15,7 +15,7 @@ Modules (from `list_organizations.licensed_modules` and `capabilities`): `firmFu
 `macroDesk`, `gradientSignals`, `portfolio`, `strategyLab`.
 
 Before rating any skill, validate the top-level `minimum_connector_contract` in `contracts.json`. The
-connector must advertise service version 0.11.1 or newer, compatibility epoch 4, every required tool, and a
+connector must advertise service version 0.12.0 or newer, compatibility epoch 4, every required tool, and a
 coherent `capability_access_modes` map. The contract's required probes must remain internally valid. A
 connector-contract failure is **Not ready**: stop before running skills or probes, request a connector update
 or reconnect, and do not substitute local calculations.
@@ -37,7 +37,7 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 | Core | gradient-allocation-study | Total-plan or sleeve allocation study | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | get_private_markets_holdings, get_cma_consensus_check, list_assumption_sets, run_strategy_lab_simulation, run_strategy_lab_expected_statistics, run_strategy_lab_diversification, get_strategy_lab_saved_scenarios, compare_strategy_lab_saved_scenarios, save_strategy_lab_scenario | portfolio, research |
 | Core | gradient-liquidity-pacing | 6–10 page liquidity and pacing PDF | check_portfolio_policy, get_portfolio_exposure, get_private_markets_holdings, get_capital_market_assumptions | — | portfolio |
 | Core | gradient-decision-ic-memo | IC memo PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | Strategy Lab supplement (`get_return_series`, `run_strategy_lab_expected_statistics`, `run_strategy_lab_relative_return`, `run_strategy_lab_date_window_robustness`, `analyze_strategy_lab_compare`); missing makes the memo Partial | portfolio, research |
-| Blocked | gradient-manager-evaluation | Single, fit or named-manager comparison PDF | — | — | Named-manager return-series discovery unavailable (`manager_return_series_discovery_unavailable`) |
+| Blocked | gradient-manager-evaluation | Single, fit or named-manager comparison PDF | — | — | Product limitation: eligible live manager return-series discovery unavailable (`manager_return_series_discovery_unavailable`); known-ID point reads and analytics do not prove complete readiness |
 | Core | gradient-idd-private-markets-pme | Private-markets PME PDF or typed unavailable result | list_portfolios, get_portfolio_exposure, get_benchmarks, build_strategy_lab_session, run_strategy_lab_private_markets_pme | get_private_markets_holdings | portfolio, strategyLab |
 | Core | gradient-portfolio-import | Governed import preview / UI handoff | get_portfolio_import_capabilities, get_portfolio_import_schema, start_portfolio_import_session, stage_private_market_holding_records, stage_portfolio_import_records, resolve_portfolio_import_entities, confirm_portfolio_import_mappings, preview_portfolio_import, commit_portfolio_import, get_portfolio_import_session, list_portfolio_import_runs | rollback_portfolio_import_bundle for an explicit bundle rollback request only | portfolio (Requires import scope: `portfolio:import`) |
 | Core | gradient-menu | In-chat grouped command catalog | none | — | — |
@@ -48,6 +48,17 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 | Paused | gradient-odd-manager-monitor | Monitoring digest | — | — | Operational diligence on hold (`manager_diligence_product_hold`) |
 
 ## MCP evidence and analytics expansion
+
+Service version 0.12.0 adds governed freshness, canonical metric IDs,
+caller-aware discovery, compact anomaly rows, and uniform list pagination.
+Treat `provenance.source_as_of` and `provenance.freshness.status` as the data
+vintage; request-time `as_of` and `retrieved_at` are not freshness evidence.
+Compare Sharpe, active return, tracking error, and drawdown values across tools
+only when their `metric_glossary.version`, metric ID, frequency, annualization,
+benchmark/risk-free basis, and sign convention agree; read
+`gradient://contracts/metric-glossary` for the canonical definitions. For list responses,
+preserve `pagination.has_more`, `next_cursor`, `total_count`, and `sort_order`;
+never infer continuation from the returned row count.
 
 Service version 0.11.0 adds response-semantics v2 field metadata to governed
 responses. Portfolio Analytics skills must preserve each field's basis,
@@ -82,12 +93,16 @@ These fields must remain unavailable when the connector does not return them.
 Never recreate them or substitute local portfolio calculations.
 
 Use `get_gradient_capabilities.scope` for bounded readiness checks and preserve
-the returned `scoped_coverage`. Named-manager discovery remains blocked; this
-is separate from standalone analysis on authorized, selected organization-owned
-series (see `shared/module-scope.md`). The demo probes verify illustrative
-session building only; they do not prove live series discovery, access,
-or compute. Do not assign a resumption date for blocked or paused skills
-unless a confirmed date is supplied.
+the returned `scoped_coverage`. Manager evaluation remains blocked by a product
+limitation until the connector can discover an eligible live manager return
+series. Successful point reads, compare calls, or relative-return calls for
+already-known IDs do not prove complete readiness. This is separate from
+standalone analysis on authorized, selected organization-owned series (see
+`shared/module-scope.md`) and must not be reported as a connection, OAuth, or
+setup failure. The demo probes verify illustrative session building only; they
+do not prove live series discovery, access, or compute. Do not assign a
+resumption date for blocked or paused skills unless a confirmed date is
+supplied.
 
 When `product_entitlements.firmFundDiligence` is true while `support_policy` marks
 `manager-diligence` as `held` (`manager_diligence_product_hold`), report that the
@@ -119,8 +134,14 @@ unavailable builder does not verify a usable PME result. The live
 
 For `gradient-portfolio-import`, all eleven required tools must be advertised
 and available with `scoped: true` (`portfolio:import` OAuth scope granted; `portfolio:import` is advertised in OAuth discovery scopes and excluded from default read-only consent, so if `missing_oauth_scopes` includes `portfolio:import`, report **Not ready — reconnect GradientCIO and grant OAuth scope `portfolio:import`**), and the selected source connector must be client-authorized.
-The public connector catalog (`shared/public-tools.json`, `scope: "plugin_referenced_tools"`) intentionally lists the 45 active workflow tools (including `rollback_portfolio_import_bundle` for explicit confirmed bundle rollback requests) while omitting the four legacy multi-session bundle creation, inspection, preview, and commit actions, which remain compatibility-only server routes outside the single-session plugin workflow, and the four hold-only operational diligence tools (roster funds, fund monitoring, fund review, and manager diligence findings), which remain excluded in `tests/fixtures/connector-tool-surface.json` while `manager-diligence` is on product hold.
-When calling `list_portfolios` or `get_gradient_capabilities`, always pass the selected `organization_id` and surface the returned `organization` (`id` and `name`) and `organization_context.selection_basis` so multi-organization users see which workspace is active rather than silently switching to another organization.
+The public connector catalog (`shared/public-tools.json`, `scope: "plugin_referenced_tools"`) intentionally lists the 45 active workflow tools (including `rollback_portfolio_import_bundle` for explicit confirmed bundle rollback requests) while omitting the four legacy multi-session bundle creation, inspection, preview, and commit actions, which remain compatibility-only advertised routes outside the single-session plugin workflow. The four held operational-diligence tools (roster funds, fund monitoring, fund review, and manager diligence findings) are absent from `tools/list`; stale direct calls receive a typed non-retryable product-policy result, and `get_gradient_capabilities` retains `manager_diligence_product_hold` as the reason.
+`list_portfolios` is scoped by the connector's verified authentication context;
+it does not accept an `organization_id` argument. Surface its returned
+`organization` (`id` and `name`) and compare `total_count` only within that
+workspace. To change workspaces, switch the authenticated organization and call
+`list_portfolios` again. For `get_gradient_capabilities`, surface the returned
+`organization_context.selection_basis` so multi-organization users see which
+workspace is active rather than silently switching to another organization.
 Run the dedicated `portfolio-import-governed` probe set only after the user
 selects one source provider/account and one existing Gradient portfolio.
 Use one session per selected data type. Holdings stage through

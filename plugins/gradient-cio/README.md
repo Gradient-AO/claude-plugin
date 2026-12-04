@@ -54,7 +54,7 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 
 | Skill | Produces / routes | Modules |
 |---|---|---|
-| `gradient-manager-evaluation` | Named-manager return-series discovery is not available on the public connector. (`manager_return_series_discovery_unavailable`) | strategyLab |
+| `gradient-manager-evaluation` | Product limitation: eligible live manager return-series discovery is not available on the public connector. (`manager_return_series_discovery_unavailable`) | strategyLab |
 
 ### Paused
 
