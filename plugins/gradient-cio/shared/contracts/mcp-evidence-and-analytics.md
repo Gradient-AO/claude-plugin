@@ -12,6 +12,42 @@ Use this contract for every GradientCIO response in Portfolio Analytics reports.
 - Preserve `validation.status`, `validation.display_label`, and per-check `checks[].display_label` from the connector response. Failed checks with `severity: "advisory"` use `display_label: "Note"` (`validation.status: "passed_with_warnings"` with `display_label: "Passed with notes"`), never `"Failed"`.
 - Disclose `organization` (`id` and `name`) and `organization_context.selection_basis` on organization-scoped tool responses and error envelopes so multi-organization users can verify the active workspace.
 
+## Discover fields before projecting
+
+Load the installed input schema for the exact tool and view. For example, in
+the selected workspace call `get_gradient_capabilities` with:
+
+```json
+{"organization_id":"<selected organization ID>","detail":"full","tools":["get_capital_market_assumptions"]}
+```
+
+In the matching tool row, look for `field_discovery[]` and the matching `view`;
+use `projectable_fields`, `example.arguments`, and `example.response_keys`
+when supplied. Treat these additive fields as optional. On epoch 4 a bounded
+unprojected call is the fallback for seeing actual response keys. For example,
+these requests use public market data only:
+
+```json
+{"view":"baseline","envelope":"full","per_page":1}
+```
+
+In the `get_capital_market_assumptions` response, look for `items`,
+`release`, `quality_receipt`, and `response_semantics`. For a smaller follow-up,
+select the needed fields and keep the evidence metadata:
+
+```json
+{"view":"baseline","envelope":"full","per_page":1,"fields":["items","release","quality_receipt","response_semantics"]}
+```
+
+Check `truncation.field_projection` when returned: `requested`,
+`delivered_top_level_fields`, `omitted_top_level_fields`, and `unknown_fields`
+describe selection, not page or size truncation. An intentionally omitted
+field is not a missing data point. Correct unknown selectors using the
+advertised field list, returned validation detail, or the bounded
+unprojected response; do not turn an empty projection into a data claim.
+Keep cursor/offset continuation separate from field selection. For a report,
+retrieve complete semantics/lineage for the fields you cite.
+
 ## Capital-market assumptions
 
 Load the current `get_capital_market_assumptions` schema before calling it.

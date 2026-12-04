@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-03",
+  "version": "2026-12-03",
   "minimum_connector_contract": {
     "minimum_service_version": "0.11.1",
     "compatibility_epoch": 4,
@@ -363,6 +363,13 @@
         "tools",
         "coverage"
       ],
+      "contains": {
+        "support_policy": {
+          "domain": "manager-diligence",
+          "status": "held",
+          "reason": "manager_diligence_product_hold"
+        }
+      },
       "equals": {
         "detail": "summary"
       },
@@ -564,6 +571,7 @@
       "required": [
         "as_of_date",
         "availability.status",
+        "availability.reasons",
         "current.gripScore",
         "current.stance",
         "decomposition.pillars",
@@ -849,6 +857,11 @@
         "exposures[0].asset_classification",
         "exposures[0].pme_ready",
         "exposures[0].cash_flow_coverage",
+        "exposures[0].cash_flow_coverage.status",
+        "exposures[0].cash_flow_coverage.reason",
+        "exposures[0].cash_flow_coverage.first_flow_date",
+        "exposures[0].cash_flow_coverage.last_flow_date",
+        "exposures[0].cash_flow_coverage.flow_count",
         "exposures[0].fixed_income_metrics.weighting_basis",
         "exposures[0].null_reasons.as_of_date",
         "exposures[0].null_reasons.market_value_base",
@@ -1041,6 +1054,8 @@
         "coverage.sections.standard_periods.status",
         "coverage.sections.risk_metrics.status",
         "coverage.sections.benchmark_relative.status",
+        "truncation.field_projection.requested",
+        "truncation.field_projection.unknown_fields",
         "display.return_unit",
         "display.risk_free_rate",
         "policy_benchmark",
@@ -1078,6 +1093,7 @@
       "equals": {
         "portfolio.record_kind": "example",
         "display.return_unit": "decimal_fraction",
+        "truncation.field_projection.unknown_fields": [],
         "calendar_years[0].year": 2026,
         "calendar_years[0].partial": true,
         "calendar_years[0].coverage_status": "partial",
@@ -1546,7 +1562,11 @@
         "provenance.benchmark_id",
         "provenance.sources"
       ],
+      "non_null": [
+        "strategy_lab_session"
+      ],
       "equals": {
+        "status": "available",
         "domain": "private-markets-pme",
         "provenance.builder": "server",
         "provenance.portfolio_id": "10000000-0000-4000-8000-000000000001",
@@ -1608,7 +1628,8 @@
         "result_freshness"
       ],
       "equals": {
-        "domain": "private-markets-pme"
+        "domain": "private-markets-pme",
+        "has_sufficient_data": true
       }
     },
     {
@@ -1634,7 +1655,11 @@
         "provenance.benchmark_id",
         "provenance.sources"
       ],
+      "non_null": [
+        "strategy_lab_session"
+      ],
       "equals": {
+        "status": "available",
         "domain": "private-markets-pme",
         "provenance.builder": "server",
         "provenance.portfolio_id": "10000000-0000-4000-8000-000000000001",
@@ -1696,7 +1721,8 @@
         "result_freshness"
       ],
       "equals": {
-        "domain": "private-markets-pme"
+        "domain": "private-markets-pme",
+        "has_sufficient_data": true
       }
     },
     {

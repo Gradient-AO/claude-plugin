@@ -37,15 +37,15 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 | Core | gradient-allocation-study | Total-plan or sleeve allocation study | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | get_private_markets_holdings, get_cma_consensus_check, list_assumption_sets, run_strategy_lab_simulation, run_strategy_lab_expected_statistics, run_strategy_lab_diversification, get_strategy_lab_saved_scenarios, compare_strategy_lab_saved_scenarios, save_strategy_lab_scenario | portfolio, research |
 | Core | gradient-liquidity-pacing | 6–10 page liquidity and pacing PDF | check_portfolio_policy, get_portfolio_exposure, get_private_markets_holdings, get_capital_market_assumptions | — | portfolio |
 | Core | gradient-decision-ic-memo | IC memo PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | Strategy Lab supplement (`get_return_series`, `run_strategy_lab_expected_statistics`, `run_strategy_lab_relative_return`, `run_strategy_lab_date_window_robustness`, `analyze_strategy_lab_compare`); missing makes the memo Partial | portfolio, research |
-| Blocked | gradient-manager-evaluation | Single, fit or named-manager comparison PDF | — | — | Blocked until public selected return-series IDs are accessible (`get_return_series` reads illustrative `demo_set.manager_fund_series` only; named client and candidate manager series are not exposed) |
-| Core | gradient-idd-private-markets-pme | Private-markets PME PDF or typed no-cash-flow result | list_portfolios, get_portfolio_exposure, get_benchmarks, build_strategy_lab_session, run_strategy_lab_private_markets_pme | get_private_markets_holdings | portfolio, strategyLab |
+| Blocked | gradient-manager-evaluation | Single, fit or named-manager comparison PDF | — | — | Named-manager return-series discovery unavailable (`manager_return_series_discovery_unavailable`) |
+| Core | gradient-idd-private-markets-pme | Private-markets PME PDF or typed unavailable result | list_portfolios, get_portfolio_exposure, get_benchmarks, build_strategy_lab_session, run_strategy_lab_private_markets_pme | get_private_markets_holdings | portfolio, strategyLab |
 | Core | gradient-portfolio-import | Governed import preview / UI handoff | get_portfolio_import_capabilities, get_portfolio_import_schema, start_portfolio_import_session, stage_private_market_holding_records, stage_portfolio_import_records, resolve_portfolio_import_entities, confirm_portfolio_import_mappings, preview_portfolio_import, commit_portfolio_import, get_portfolio_import_session, list_portfolio_import_runs | rollback_portfolio_import_bundle for an explicit bundle rollback request only | portfolio (Requires import scope: `portfolio:import`) |
 | Core | gradient-menu | In-chat grouped command catalog | none | — | — |
 | Core | gradient-setup | Readiness PDF | list_organizations, get_gradient_capabilities | Active Core probes only | — |
 | Core | gradient-risk-pulse | Risk Pulse canvas and social copy | get_macro_signals | get_macro_conditions, get_macro_calendar | gradientSignals |
-| Paused | gradient-odd-report | ODD report | — | — | Paused — operational diligence on hold |
-| Paused | gradient-odd-ddq-reconcile | DDQ reconciliation | — | — | Paused — operational diligence on hold |
-| Paused | gradient-odd-manager-monitor | Monitoring digest | — | — | Paused — operational diligence on hold |
+| Paused | gradient-odd-report | ODD report | — | — | Operational diligence on hold (`manager_diligence_product_hold`) |
+| Paused | gradient-odd-ddq-reconcile | DDQ reconciliation | — | — | Operational diligence on hold (`manager_diligence_product_hold`) |
+| Paused | gradient-odd-manager-monitor | Monitoring digest | — | — | Operational diligence on hold (`manager_diligence_product_hold`) |
 
 ## MCP evidence and analytics expansion
 
@@ -82,11 +82,12 @@ These fields must remain unavailable when the connector does not return them.
 Never recreate them or substitute local portfolio calculations.
 
 Use `get_gradient_capabilities.scope` for bounded readiness checks and preserve
-the returned `scoped_coverage`. Selected manager return-series IDs are not
-available through the public connector, so manager evaluation remains Blocked.
-Accessible illustrative manager series (such as `get_benchmarks.demo_set.manager_fund_series`)
-are Gradient-maintained evaluation fixtures and do not unblock `gradient-manager-evaluation`
-for real client or candidate managers.
+the returned `scoped_coverage`. Named-manager discovery remains blocked; this
+is separate from standalone analysis on authorized, selected organization-owned
+series (see `shared/module-scope.md`). The demo probes verify illustrative
+session building only; they do not prove live series discovery, access,
+or compute. Do not assign a resumption date for blocked or paused skills
+unless a confirmed date is supplied.
 
 When `product_entitlements.firmFundDiligence` is true while `support_policy` marks
 `manager-diligence` as `held` (`manager_diligence_product_hold`), report that the
@@ -106,7 +107,10 @@ portfolio-specific qualifying inputs: `get_portfolio_exposure` must return each 
 When PME tools are available but a commitment has `pme_ready: false`, report the returned
 `cash_flow_coverage.reason` (`not_drawdown_commitment`, `commitment_fund_not_linked`,
 `commitment_fund_cash_flows_unavailable`, or `commitment_fund_cash_flows_empty`) as a
-data prerequisite rather than a connector or licensing failure. The live `build_strategy_lab_session` PME path is strict: send
+data prerequisite rather than a connector or licensing failure. Benchmark or
+builder unavailability must retain its own reason. A probe that stops at an
+unavailable builder does not verify a usable PME result. The live
+`build_strategy_lab_session` PME path is strict: send
 `domain: "private-markets-pme"` with `portfolio_id`, `commitment_id`, and `benchmark_id`; do not substitute
 `demo_set_id` or `return_series_ids`. Each `run_strategy_lab_private_markets_pme` result must preserve
 `cash_flow_series`, `multiples_series`, `pme_series`, and `irr_series`, including each series' `status`,

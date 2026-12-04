@@ -41,6 +41,17 @@ TARGETED_FILES = {
         "shared/contracts/expected-return-sources.md",
         "references/contracts/expected-return-sources.md",
     ): EXPECTED_RETURN_SKILLS,
+    (
+        "shared/contracts/grip-interpretation.md",
+        "references/contracts/grip-interpretation.md",
+    ): frozenset(
+        {
+            "gradient-ask-gradient",
+            "gradient-risk-pulse",
+            "gradient-setup",
+            "gradient-tactical-dashboard",
+        }
+    ),
 }
 
 

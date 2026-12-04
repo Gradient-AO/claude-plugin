@@ -73,16 +73,15 @@ policy benchmark entity and attribution linked segment composite separately.
 
 ### Strategy Lab supplement
 
-Use only when the user has selected return series for Strategy Lab. Pass `return_series_ids` and the
-benchmark field required by the loaded compute-tool schema. Do not also pass a `strategy_lab_session` stub;
-the connector builds the selected-series session. Load the tool schema before each call and preserve its
-result contract:
+Use only with authorized, explicitly selected Strategy Lab return series. Follow `shared/module-scope.md`:
+build a session with the selected IDs and any required benchmark, then pass the returned session unchanged.
+Do not pass `portfolio_id`. Load the tool schema before each call and preserve its result contract:
 
 | Need | Tool | Fields used |
 |---|---|---|
 
-Label every result **Selected-series sandbox — not saved-portfolio analytics**. Do not pass a Portfolio
-attribution. If no return series are selected, report `Not available — no Strategy Lab return series selected`
+Label every result **Selected-series sandbox — not saved-portfolio analytics**.
+If no return series are selected, report `Not available — no Strategy Lab return series selected`
 without downgrading the Portfolio Analytics core.
 
 ### Unsupported forward analyses

@@ -13,6 +13,7 @@ metadata:
   handoffs: "gradient-odd-ddq-reconcile,gradient-odd-manager-monitor,gradient-manager-evaluation,gradient-decision-ic-memo"
   modes: "full,compare"
   status: "paused"
+  status_reason_code: "manager_diligence_product_hold"
   status_reason: "Operational diligence is paused by product policy."
   summary: "Produce sourced full or comparative operational due diligence reports."
 ---
@@ -28,8 +29,8 @@ Manager diligence is temporarily held. Roster, monitoring, review, and
 findings tools are not in the client tool list. Do not call them. Do not retry.
 `get_gradient_capabilities` reports `manager_diligence_product_hold`.
 Do not build a report from inferred evidence. Return the typed unavailable result,
-mark diligence `Not assessed`, and direct the user to
-`gradient-setup`.
+mark diligence `Not assessed — operational diligence paused`, and direct the
+user to `gradient-setup`. Stop here; no resumption date is confirmed.
 
 Produce a sourced operational due-diligence report in exactly one mode:
 

@@ -114,6 +114,24 @@ def quicktake_regressions() -> None:
         and pillars[3].get("score") == 87,
         "Risk Pulse preserves GRIP score, stance and pillar decomposition",
     )
+    with tempfile.TemporaryDirectory() as temp_dir:
+        fixture = (
+            ROOT / "skills/gradient-tactical-dashboard/examples/grip_2026-10-21.json"
+        )
+        grip = json.loads(fixture.read_text(encoding="utf-8"))
+        grip["current"]["calibrationDiagnostics"] = {
+            "saturationGate": {"status": "failed", "saturationDetected": True}
+        }
+        failed_path = pathlib.Path(temp_dir) / "grip-failed.json"
+        failed_path.write_text(json.dumps(grip), encoding="utf-8")
+        failed = _run("gradient-risk-pulse", [
+            "scripts/render_riskpulse.py", "--input", str(failed_path),
+            "--facts-only", "--allow-stale", "--allow-saturated",
+        ])
+        check(
+            failed.returncode != 0 and "calibration saturation gate failed" in failed.stderr,
+            "Risk Pulse rejects failed calibration even with the pinned-history override",
+        )
 
     dashboard = _facts(
         "gradient-tactical-dashboard",

@@ -93,13 +93,36 @@ not infer the missing channel from another field or treat a typed not-applicable
 Strategy Lab is a standalone sandbox for saved or imported return series and the active lab panel state. It
 does not analyze a saved portfolio merely because a Portfolio Analytics `portfolio_id` is available.
 
-For selected-series Strategy Lab compute calls, pass `return_series_ids` and the benchmark field required by
-the loaded tool schema (`benchmark_id` for relative return, `benchmark_series_id` for manager comparison).
-Do not also pass a `strategy_lab_session` stub: the connector builds the selected-series session. A complete
-server-built `strategy_lab_session` may be passed by itself, but never together with `return_series_ids`.
-For illustrative analysis, discover the named `strategy_lab_core` demo set and use its IDs. Never pass a
-Portfolio Analytics `portfolio_id`. Never describe Strategy Lab results as portfolio holdings, policy
-compliance, or realized portfolio performance. Preserve series labels, identifiers, and date coverage.
+For live selected-series analysis:
+
+1. Confirm the organization and live Strategy Lab access with `get_gradient_capabilities`.
+   Load the installed `get_return_series` schema. If it advertises organization-owned
+   Strategy Lab series discovery, use its documented inputs to find and verify a series
+   in the selected workspace. The epoch-4 point-read form (`series_kind` and `series_id`)
+   is **not** a list/search of imported Strategy Lab series; it reads a known benchmark,
+   commitment, synthetic or macro series. If the connector only exposes that form, obtain
+   the exact saved series ID from the user's Strategy Lab workspace. Do not treat a
+   commitment read, a benchmark ID, a name match, or the demo set as discovery of the
+   organization's imported returns.
+2. Select an authorized Strategy Lab `series_id`, then call `build_strategy_lab_session`
+   (for example `{"domain":"expected-statistics","return_series_ids":["<selected Strategy Lab series ID>"]}`
+   in the selected organization). For benchmark-relative domains, also supply the
+   domain-specific benchmark input from the loaded schema. Never include a `portfolio_id`
+   for selected-series domains; there is no saved-portfolio bridge.
+3. Check `status`, coverage, and the input IDs/provenance. Only run the matching
+   `run_strategy_lab_*` tool with the unchanged returned `strategy_lab_session` when the
+   selected inputs are usable. Do not send `return_series_ids` with the session or
+   substitute a demo if a live series is unavailable.
+
+For illustrative analysis, use the named `strategy_lab_core` demo set from `get_benchmarks`
+with its returned IDs or `demo_set_id`, as documented for the domain. Do not present
+those results as organization-owned series. Never describe Strategy Lab results as portfolio
+holdings, policy compliance, or realized portfolio performance. Preserve series labels,
+identifiers, source basis and observation dates; a response retrieval date is not a series
+observation date.
+
+Private-markets PME is a separate builder domain: it resolves an eligible commitment
+with `portfolio_id`, `commitment_id`, and `benchmark_id`, not selected return-series IDs.
 
 If no matching Strategy Lab session or return series exists, keep Strategy Lab analysis optional and write
 `Not available — no Strategy Lab return series selected` where the report template requires a row.

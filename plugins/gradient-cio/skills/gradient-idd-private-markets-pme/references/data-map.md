@@ -56,4 +56,11 @@ Use exactly:
 
 `PME not available for <commitment> (<portfolio>): <unavailable_reason>. Checked <n> builder path(s) on <date>. [request_id if returned] Next: <one allowed next step>.`
 
-`<n>` counts `build_strategy_lab_session` calls only. Readiness failure is `0`; an unavailable or evidence-empty primary after its builder is `1`. Use returned labels and reasons, preserve a returned request ID, and omit the bracketed clause when no request ID was returned. The single next step may only ask to supply or link missing dated cash flows, resolve returned identity ambiguity, restore access to the typed capability, or repair the returned benchmark-coverage gap, as supported by the returned reason.
+`<n>` counts `build_strategy_lab_session` calls only. Readiness failure is `0`;
+an unavailable or evidence-empty primary after its builder is `1`. Use returned
+labels and reasons. Append returned error code and HTTP status when available;
+omit the bracketed request ID when none was returned. For example, an unlinked
+fund calls for linking the fund, while `benchmark_returns_unavailable` after
+the builder calls for fixing benchmark coverage, not supplying fund cash flows.
+If the connector did not return a reason, say which prerequisite could not be
+verified; do not invent a reason or relabel the result as a licensing failure.

@@ -46,9 +46,16 @@ def load(path, allow_stale=False, allow_saturated=False):
     lag = business_days_between(p["as_of_date"], date.today().isoformat())
     if lag > 3 and not allow_stale:
         sys.exit(f"STOP: GRIP as of {p['as_of_date']} is {lag} business days old (use --allow-stale).")
-    st = (p.get("availability") or {}).get("status")
+    availability = p.get("availability") or {}
+    st = availability.get("status")
     if st not in (None, "available", "degraded"):
         sys.exit(f"STOP: GRIP availability is {st!r}.")
+    diagnostics = p["current"].get("calibrationDiagnostics") or {}
+    saturation = diagnostics.get("saturationGate") or {}
+    if saturation.get("status") == "failed" or "unexplained_calibration_saturation" in (
+        availability.get("reasons") or []
+    ):
+        sys.exit("STOP: GRIP's calibration saturation gate failed. Do not publish.")
     # Saturation gate: a gauge pinned near its ceiling cannot show change, so a weekly post would mislead.
     recent = sorted(p["history"], key=lambda r: r["date"])[-SATURATION_WINDOW:]
     pinned = sum(1 for r in recent if (r.get("gripScore") or 0) >= SATURATION_SCORE)

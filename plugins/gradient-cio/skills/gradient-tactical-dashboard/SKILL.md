@@ -29,7 +29,7 @@ Each run produces two PNGs, `post_copy.md` and an evidence note.
 - **Relative returns:** `get_macro_signals` `view: "relative_returns"`, `envelope: "compact"`. `board_total` gives every pair's 3-month relative return, winning-horizon move and percentile.
 - **Gradient CMAs:** `get_capital_market_assumptions` `view: "baseline"`, `per_page: 10` (and page 2 if you need alternatives). Use `excess_return_effective` and `volatility_effective`.
 - **Regime state (optional):** `get_macro_signals` `view: "regime_state"`, `history_limit: 3`. It is monthly. If it returns no published data (it currently fails for every region while Gradient resumes publication), drop the regime tile and say "regime: publication pending" in the footnotes; the dashboard still ships. Always give the regime's date when it is shown.
-- **GRIP:** `get_macro_signals` `view: "grip_index"`, `envelope: "compact"`.
+- **GRIP:** `get_macro_signals` `view: "grip_index"`, `envelope: "compact"`. Apply `references/contracts/grip-interpretation.md`; if GRIP is unusable, keep it unavailable and use independent dashboard evidence.
 - Optional: `cftc_positioning` (futures, rates/FX/commodities) or `hedge_fund_crowding` (13F, quarterly and lagged) when a row genuinely maps to them. Say the date; 13F data can be months old.
 
 Do **not** use licensed third-party CMA consensus numbers on the image. Use Gradient's own CMAs.

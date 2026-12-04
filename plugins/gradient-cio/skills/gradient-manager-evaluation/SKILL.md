@@ -13,7 +13,8 @@ metadata:
   handoffs: "gradient-decision-ic-memo"
   modes: "single,fit,compare"
   status: "blocked"
-  status_reason: "Public selected manager return-series IDs are not accessible (get_return_series reads illustrative demo_set series only; named client and candidate manager series are not exposed)."
+  status_reason_code: "manager_return_series_discovery_unavailable"
+  status_reason: "Named-manager return-series discovery is not available on the public connector."
   summary: "Evaluate named managers against benchmarks and portfolio fit."
 ---
 
@@ -24,11 +25,15 @@ Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE
 
 ## Current status
 
-**Blocked — selected `return_series_ids` are not accessible through the public
-connector.** `get_return_series` is available for `get_benchmarks.demo_set.manager_fund_series` illustrative evaluation fixtures only; named client and candidate manager return-series IDs and discovery/screening routes remain unavailable on the public connector. Do not call removed discovery, screening, ranking, or
-diligence tools and do not build a partial PDF. Return the blocker and route to
-`gradient-setup`. The contracts below define the workflow to activate when the
-P0 is resolved.
+**Blocked — named-manager return-series discovery is not available on the
+public connector** (`manager_return_series_discovery_unavailable`, a plugin
+status code). An already selected, authorized Strategy Lab series can be
+usable for standalone selected-series analysis; that does not make this
+named-manager report available. See `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md`
+for the distinction. Do not substitute illustrative series or call removed
+discovery, screening, ranking, or diligence tools. Return the blocker, route
+to `gradient-setup`, and stop without a PDF or a promised resumption date.
+The contracts below are inactive while this workflow is blocked.
 
 Produce a sourced manager-evaluation report in exactly one mode:
 
