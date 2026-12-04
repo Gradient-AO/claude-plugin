@@ -25,6 +25,56 @@ FIXTURES = ROOT / "tests" / "fixtures" / "skill-routing.json"
 SKILLS = SKILLS_DIR
 
 
+def evaluate_setup_organization_selection(claude_command: list[str]) -> int:
+    """Evaluate the setup skill's next action against fictional org results."""
+    setup = (SKILLS / "gradient-setup" / "SKILL.md").read_text(encoding="utf-8")
+    instructions = setup.split("## 1. Connection", 1)[1].split("## 3.", 1)[0]
+    office = {"id": "org_example_office", "name": "Example Investment Office", "is_default": True}
+    treasury = {"id": "org_example_treasury", "name": "Example Treasury Workspace", "is_default": False}
+    cases = [
+        {"id": "ambiguous", "prompt": "Check my Gradient setup.", "organizations": [office, treasury]},
+        {"id": "named", "prompt": "Check setup for Example Treasury Workspace.", "organizations": [office, treasury]},
+        {"id": "single", "prompt": "Check my Gradient setup.", "organizations": [office]},
+    ]
+    expected = {
+        "ambiguous": {"action": "ask", "organization_id": None},
+        "named": {"action": "get_gradient_capabilities", "organization_id": treasury["id"]},
+        "single": {"action": "get_gradient_capabilities", "organization_id": office["id"]},
+    }
+    prompt = (
+        "Simulate the next setup action after list_organizations has returned its data. "
+        "Use the supplied skill instructions. Do not call tools. Return only a JSON object "
+        'keyed by case ID, with each value consisting of "action" (ask or '
+        'get_gradient_capabilities) and "organization_id" (the tool argument, or null if asking).\n'
+        f"SKILL INSTRUCTIONS:\n{instructions}\nCASES:\n{json.dumps(cases)}"
+    )
+    completed = subprocess.run(
+        [*claude_command, "-p", "--output-format", "json"],
+        input=prompt,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+        check=False,
+    )
+    if completed.returncode != 0:
+        print(completed.stderr or completed.stdout, file=sys.stderr)
+        return completed.returncode
+    try:
+        payload = json.loads(completed.stdout)
+        result = payload.get("result", payload)
+        if isinstance(result, str):
+            result = json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", result.strip()))
+    except (AttributeError, json.JSONDecodeError):
+        result = None
+    if result != expected:
+        print(f"FAIL — setup organization choices: {result!r}", file=sys.stderr)
+        return 1
+    print("PASS — setup asks when ambiguous and selects the correct explicit or sole organization")
+    return 0
+
+
 def _installed_skills() -> list[dict[str, str]]:
     installed: list[dict[str, str]] = []
     for path in sorted(SKILLS.glob("*/SKILL.md")):
@@ -144,7 +194,7 @@ def evaluate(
             print(f"  - {failure}")
         return 1
     print(f"PASS — Claude routed all {len(fixtures)} fixtures as expected")
-    return 0
+    return evaluate_setup_organization_selection(claude_command)
 
 
 def main() -> int:

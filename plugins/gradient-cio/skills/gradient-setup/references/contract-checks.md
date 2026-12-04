@@ -53,8 +53,10 @@ never blend sources.
 Resolve chained arguments with:
 
 ```text
-python <skill>/scripts/check_contract.py --resolve-args <contracts.json> <probe_id> <response-directory>
+python <skill>/scripts/check_contract.py --resolve-args <contracts.json> <probe_id> <response-directory> [--organization-id <selected-id>]
 ```
+
+For probes that use an organization, a sole returned organization is safe to use when the user has not named one. When several are returned, pass the selected ID explicitly; never reorder the saved organization response or use the first row as the default. Check the returned organization on capability and portfolio responses before running dependent probes.
 
 Validate each saved response with:
 

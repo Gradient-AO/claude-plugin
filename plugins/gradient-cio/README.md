@@ -62,13 +62,10 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 <!-- END GENERATED SKILL CATALOG -->
 
 The skills work together: the portfolio-construction skill selects an existing portfolio and produces
-read-only decision packs for a whole sleeve; the `gradient-idd-*` skills supply return-based manager evidence,
-while `gradient-odd-report` in full or compare mode and its internal GIPS evidence review supply operational evidence; the IC memo
+read-only decision packs for a whole sleeve; private-markets PME supplies benchmark-relative evidence for an eligible commitment; the IC memo
 provides the formal 16-section vote format; and the portfolio review monitors the approved portfolio. The
 portfolio attribution report provides a focused realized-versus-expected effect analysis without prescribing
-portfolio changes. The
-monitoring digest and ODD report can log reviews, update findings and start monitoring in GradientCIO —
-always as a preview first, and only after you confirm.
+portfolio changes. Public connector ODD workflows are **Paused by product policy**, even for licensed organizations. Named-manager evaluation is separately on hold because eligible live return series cannot be discovered through the connector.
 
 ## Requirements
 
@@ -78,6 +75,12 @@ always as a preview first, and only after you confirm.
 - **Python 3.11+ with Playwright (Chromium)** and poppler (`pdftoppm`, `pdfunite`) or `qpdf` to render PDFs.
   These are available in Cowork; elsewhere run `pip install playwright && python -m playwright install chromium`.
 - **Matplotlib and NumPy** for Quick Take image and carousel rendering.
+
+## Enable portfolio import
+
+The standard connector sign-in does not grant `portfolio:import` by default. In Claude Code, use the [opt-in OAuth connector configuration](https://guides.gradientcio.com/guides/data-exchanges/claude-connector-setup#enable-portfolio-import-in-claude) and authenticate the configured entry in `/mcp`. In Desktop, Cowork, or web, grant import only if the consent flow offers it; reconnecting without that choice may leave the scope unchanged. Use Claude Code or [Gradient file imports](https://guides.gradientcio.com/guides/data-exchanges/file-imports) if the client cannot request it and the data type supports that path.
+
+Run `gradient-setup` for the intended organization to confirm the new grant, then check `get_portfolio_import_capabilities`. OAuth consent does not replace portfolio access or exact-preview approval.
 
 ## House style
 

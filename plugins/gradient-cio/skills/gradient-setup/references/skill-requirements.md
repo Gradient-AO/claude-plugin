@@ -133,15 +133,15 @@ unavailable builder does not verify a usable PME result. The live
 `benchmark_window_return`.
 
 For `gradient-portfolio-import`, all eleven required tools must be advertised
-and available with `scoped: true` (`portfolio:import` OAuth scope granted; `portfolio:import` is advertised in OAuth discovery scopes and excluded from default read-only consent, so if `missing_oauth_scopes` includes `portfolio:import`, report **Not ready — reconnect GradientCIO and grant OAuth scope `portfolio:import`**), and the selected source connector must be client-authorized.
+and available with `scoped: true`, and the selected source connector must be client-authorized. `portfolio:import` is advertised but not granted by default. If missing, report **Not ready — the current authorization lacks `portfolio:import`** and use the [connector's opt-in instructions](https://guides.gradientcio.com/guides/data-exchanges/claude-connector-setup#enable-portfolio-import-in-claude); do not suggest an unchanged reconnect.
 The public connector catalog (`shared/public-tools.json`, `scope: "plugin_referenced_tools"`) intentionally lists the 45 active workflow tools (including `rollback_portfolio_import_bundle` for explicit confirmed bundle rollback requests) while omitting the four legacy multi-session bundle creation, inspection, preview, and commit actions, which remain compatibility-only advertised routes outside the single-session plugin workflow. The four held operational-diligence tools (roster funds, fund monitoring, fund review, and manager diligence findings) are absent from `tools/list`; stale direct calls receive a typed non-retryable product-policy result, and `get_gradient_capabilities` retains `manager_diligence_product_hold` as the reason.
-`list_portfolios` is scoped by the connector's verified authentication context;
-it does not accept an `organization_id` argument. Surface its returned
-`organization` (`id` and `name`) and compare `total_count` only within that
-workspace. To change workspaces, switch the authenticated organization and call
-`list_portfolios` again. For `get_gradient_capabilities`, surface the returned
-`organization_context.selection_basis` so multi-organization users see which
-workspace is active rather than silently switching to another organization.
+Pass the chosen `organization_id` from `list_organizations` to `list_portfolios`
+and `get_gradient_capabilities`. If several organizations are returned and none
+was chosen, ask before either call. The OAuth-bound context is a fallback for
+calls without an explicit selector, not permission to pick an organization
+silently. Surface the returned `organization` on portfolio lists and
+`organization_context.selection_basis` on capabilities. Verify the returned
+organization matches the chosen ID before using the response.
 Run the dedicated `portfolio-import-governed` probe set only after the user
 selects one source provider/account and one existing Gradient portfolio.
 Use one session per selected data type. Holdings stage through
