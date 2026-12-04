@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import re
 import sys
 from pathlib import Path
 
@@ -38,8 +37,7 @@ EXAMPLES = {
     "Portfolio reports": "Review our total portfolio for the quarter.",
     "Decisions": "Draft an IC memo for this allocation change.",
     "Managers": "Assess this manager against its benchmark.",
-    "Blocked": "Show workflows waiting on connector support.",
-    "Paused": "Show workflows paused by product policy.",
+    "On hold": "Show workflows currently on hold.",
 }
 STATUSES = ("core", "blocked", "paused", "alias")
 
@@ -151,7 +149,22 @@ def readme_modules_cell(item: dict[str, str]) -> str:
 
 
 def status_note(item: dict[str, str]) -> str:
-    return f"{item['status_reason']} (`{item['status_reason_code']}`)"
+    return (
+        f"On hold — {item['status_reason']} No ETA announced. "
+        f"(`{item['status_reason_code']}`)"
+    )
+
+
+def display_groups(
+    items: dict[str, dict[str, str]],
+) -> dict[str, list[tuple[str, dict[str, str]]]]:
+    """Merge internal blocked/paused states into one user-facing label."""
+    grouped = grouped_items(items)
+    on_hold = sorted(
+        [*grouped.pop("Blocked"), *grouped.pop("Paused")],
+        key=lambda row: (int(row[1]["menu_order"]), row[0]),
+    )
+    return {**grouped, "On hold": on_hold}
 
 
 def readme_catalog(items: dict[str, dict[str, str]]) -> str:
@@ -162,7 +175,7 @@ def readme_catalog(items: dict[str, dict[str, str]]) -> str:
         "`gradient-setup` to check connection and data readiness.",
         "",
     ]
-    for group, rows in grouped_items(items).items():
+    for group, rows in display_groups(items).items():
         if not rows:
             continue
         lines.extend((
@@ -214,7 +227,7 @@ def menu_catalog(items: dict[str, dict[str, str]]) -> str:
             (
                 f"- `/{plugin_name}:{name}`"
                 + (
-                    f" [{item['status'].title()}]"
+                    " [On hold]"
                     if item["status"] in {"blocked", "paused"}
                     else ""
                 )
@@ -233,17 +246,14 @@ def menu_catalog(items: dict[str, dict[str, str]]) -> str:
             for name, item in rows
         )
         lines.extend(("", f'Example: “{EXAMPLES[group]}”', ""))
-    status_groups = grouped_items(items)
-    for status in ("Blocked", "Paused"):
-        rows = status_groups[status]
-        if not rows:
-            continue
-        lines.append(f"## {status}")
+    on_hold_rows = display_groups(items)["On hold"]
+    if on_hold_rows:
+        lines.append("## On hold")
         lines.extend(
             f"- `/{plugin_name}:{name}` — {status_note(item)}"
-            for name, item in rows
+            for name, item in on_hold_rows
         )
-        lines.extend(("", f'Example: “{EXAMPLES[status]}”', ""))
+        lines.extend(("", f'Example: “{EXAMPLES["On hold"]}”', ""))
     lines.extend(
         (
             "Recommend one command when the task is clear. For multi-step work, "

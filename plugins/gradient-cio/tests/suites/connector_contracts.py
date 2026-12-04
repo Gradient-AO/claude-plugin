@@ -21,6 +21,10 @@ from suites.harness import (
     validate_contract_manifest,
 )
 
+HEALTH_MANIFEST_BUILDER = (
+    SETUP_SKILL.parent / "scripts" / "build_health_manifest.py"
+)
+
 
 def reconcile_connector_tool_surface(public_tools, surface):
     advertised = list(surface.get("advertised_tools", []))
@@ -66,6 +70,53 @@ def reconcile_connector_tool_surface(public_tools, surface):
     if missing_from_server:
         errors.append(f"plugin tools absent from server surface: {missing_from_server}")
     return errors
+
+
+def health_manifest_contract():
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(HEALTH_MANIFEST_BUILDER),
+            str(CONTRACTS),
+            str(PUBLIC_TOOLS),
+            str(FIX / "setup.json"),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    check(result.returncode == 0, "read-only health manifest builds")
+    if result.returncode != 0:
+        return
+    manifest = json.loads(result.stdout)
+    calls = manifest["calls"]
+    skips = manifest["skips"]
+    catalog = json.loads(PUBLIC_TOOLS.read_text(encoding="utf-8"))["tools"]
+    mutation_tools = {
+        row["tool"]
+        for row in skips
+        if row["reason"] == "mutation_not_run"
+    }
+    called_tools = [row["tool"] for row in calls]
+    check(
+        manifest["counts"]["catalog_tools"] == len(catalog)
+        and len(calls) + len(skips) == len(catalog),
+        "health manifest accounts for every plugin tool",
+    )
+    check(
+        len(called_tools) == len(set(called_tools)),
+        "health manifest calls each safe tool at most once",
+    )
+    check(
+        not mutation_tools.intersection(called_tools)
+        and {
+            "commit_portfolio_import",
+            "rollback_portfolio_import_bundle",
+            "save_strategy_lab_scenario",
+        }.issubset(mutation_tools),
+        "health manifest never calls mutation handlers",
+    )
 
 
 def contract_manifest():

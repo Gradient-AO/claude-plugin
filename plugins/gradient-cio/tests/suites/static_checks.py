@@ -4,6 +4,7 @@ from suites.connector_contracts import (
     contract_checker,
     contract_checker_static_edges,
     contract_manifest,
+    health_manifest_contract,
 )
 from suites.renderer_regressions import chart_renderer
 from suites.report_validators import connector_cutover
@@ -47,5 +48,6 @@ def static(allow_branded):
     connector_cutover()
     chart_renderer()
     contract_manifest()
+    health_manifest_contract()
     contract_checker_static_edges()
     contract_checker()

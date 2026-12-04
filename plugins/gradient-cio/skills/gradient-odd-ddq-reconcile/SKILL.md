@@ -1,6 +1,6 @@
 ---
 name: gradient-odd-ddq-reconcile
-description: "[Paused — operational diligence on hold] Create a DDQ reconciliation report against Form ADV evidence. For connection readiness use gradient-setup."
+description: "[On hold] Create a DDQ reconciliation report after the operational-diligence product hold is lifted. No ETA announced. For connection readiness use gradient-setup."
 metadata:
   version: "5.8.0"
   style_contract: "2.3.0"
@@ -22,14 +22,14 @@ metadata:
 Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE_PLUGIN_ROOT}/shared/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
 
 
-## Paused — operational diligence on hold
+## On hold — no ETA announced
 
 The public DDQ workflow is temporarily unavailable under
 `manager_diligence_product_hold`. Do not call retired extraction,
 reconciliation, preview, or save tools and do not produce a reconciliation
 from inferred filing evidence. Return `Not assessed — operational diligence
 paused` with the hold code, direct the user to `gradient-setup`, and stop.
-No resumption date is confirmed.
+No ETA has been announced.
 
 Use when a manager DDQ, AIMA/ILPA questionnaire, RFI, or equivalent document
 must be checked against governed Form ADV/Schedule D evidence. Every run

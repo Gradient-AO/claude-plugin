@@ -86,6 +86,7 @@ allocations. A client-owned scheduled task may stage only with `approval_surface
 `review_url`; every v1 run requires Gradient UI review and never auto-commits in Claude. This is connector
 ingest, not Gradient UI file upload. The complete default matrix is 37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48 when
 all eleven governed portfolio-import definitions are authorized. Running the optional PME diagnostics adds four calls.
+For automation, read `references/health-check.md`.
 The full set must verify expected-return provenance inputs for policy
 (`user × policy_targets`), ex-ante attribution
 (`user × current_actual` and `cma_implied × current_actual`), and CMA portfolio analytics
