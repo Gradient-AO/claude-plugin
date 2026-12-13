@@ -1494,7 +1494,11 @@
       "id": "strategy_benchmarks",
       "set": "full",
       "tool": "get_benchmarks",
+      "depends_on": [
+        "orgs"
+      ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "view": "catalog",
         "limit": 25,
         "include_demo_set": true
@@ -1522,11 +1526,16 @@
       "set": "full",
       "tool": "build_strategy_lab_session",
       "depends_on": [
+        "orgs",
         "strategy_benchmarks"
       ],
       "args": {
         "domain": "expected-statistics",
-        "demo_set_id": "strategy_lab_core"
+        "organization_id": "<orgs:selected_organization.id>",
+        "return_series_ids": [
+          "<strategy_benchmarks:demo_set.manager_fund_series[0].series_id>",
+          "<strategy_benchmarks:demo_set.benchmark_series[0].series_id>"
+        ]
       },
       "required": [
         "status",
@@ -1807,18 +1816,25 @@
       "set": "full",
       "tool": "build_strategy_lab_session",
       "depends_on": [
+        "orgs",
         "strategy_benchmarks"
       ],
       "args": {
         "domain": "date-windows",
-        "demo_set_id": "strategy_lab_core"
+        "organization_id": "<orgs:selected_organization.id>",
+        "demo_set_id": "<strategy_benchmarks:demo_set.demo_set_id>",
+        "envelope": "minimal"
       },
+      "envelope": false,
       "required": [
         "status",
         "domain",
         "strategy_lab_session",
         "coverage.status",
-        "provenance.data_scope.kind"
+        "provenance.data_scope.kind",
+        "provenance.freshness.status",
+        "provenance.reproducibility.payload_digest",
+        "validation.status"
       ],
       "non_null": [
         "strategy_lab_session"

@@ -114,9 +114,13 @@ For live selected-series analysis:
    selected inputs are usable. Do not send `return_series_ids` with the session or
    substitute a demo if a live series is unavailable.
 
-For illustrative analysis, use the named `strategy_lab_core` demo set from `get_benchmarks`
-with its returned IDs or `demo_set_id`, as documented for the domain. Do not present
-those results as organization-owned series. Never describe Strategy Lab results as portfolio
+For illustrative analysis, discover the named `strategy_lab_core` demo set through
+`get_benchmarks`. For a selected-series computation, pass the advertised `series_id`
+values as `return_series_ids` and keep the returned `strategy_lab_session` unchanged
+for compute. For a separate builder-only smoke test, pass the advertised `demo_set_id`
+alone; use `envelope: "minimal"` when the installed schema supports it and do not use
+that reduced session for compute. Never send `demo_set_id` and `return_series_ids`
+together. Do not present those results as organization-owned series. Never describe Strategy Lab results as portfolio
 holdings, policy compliance, or realized portfolio performance. Preserve series labels,
 identifiers, source basis and observation dates; a response retrieval date is not a series
 observation date.

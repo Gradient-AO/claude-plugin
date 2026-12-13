@@ -187,6 +187,10 @@ def validate_manifest(contracts, public_tools=None):
         tool_name = probe.get("tool")
         if allowed_tools is not None and tool_name not in allowed_tools:
             errors.append(f"{probe_id}: unknown public tool {tool_name!r}")
+        if tool_name == "build_strategy_lab_session" and {
+            "demo_set_id", "return_series_ids"
+        } <= probe.get("args", {}).keys():
+            errors.append(f"{probe_id}: never send both demo_set_id and return_series_ids")
         equals_args = probe.get("equals_args", {})
         if not isinstance(equals_args, dict) or any(
             not isinstance(path, str) or not path
@@ -513,6 +517,14 @@ def resolve_args(argv):
     responses_dir = pathlib.Path(argv[4])
     try:
         args = resolve_value(probe["args"], contracts, responses_dir, organization_id)
+        if probe["tool"] == "build_strategy_lab_session" and "return_series_ids" in args:
+            ids = args["return_series_ids"]
+            if (
+                not isinstance(ids, list) or not 1 <= len(ids) <= 20
+                or any(not isinstance(series_id, str) or not series_id.strip() for series_id in ids)
+                or len(ids) != len(set(ids))
+            ):
+                raise ValueError("return_series_ids must contain 1–20 distinct non-empty series IDs")
         if argv[1] == "--next-page":
             if not probe.get("pme_lookup"):
                 raise ValueError("next-page requires a PME exposure lookup")

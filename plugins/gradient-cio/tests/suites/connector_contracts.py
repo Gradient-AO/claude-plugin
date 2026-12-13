@@ -184,6 +184,7 @@ def health_manifest_contract():
 def contract_manifest():
     check_setup_organization_selection()
     check_pme_fixture_resolution()
+    check_strategy_demo_resolution()
     """Validate the active connector manifest and setup guidance."""
     contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
     probes = contracts["probes"]
@@ -626,10 +627,8 @@ def contract_manifest():
             and probe.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
             for probe in (expected_session, date_session)
         )
-        and expected_session["args"]
-        == {"domain": "expected-statistics", "demo_set_id": "strategy_lab_core"}
-        and date_session["args"]
-        == {"domain": "date-windows", "demo_set_id": "strategy_lab_core"}
+        and expected_session["depends_on"] == ["orgs", "strategy_benchmarks"]
+        and date_session["depends_on"] == ["orgs", "strategy_benchmarks"]
         and expected_stats["depends_on"] == ["strategy_expected_statistics_session"]
         and expected_stats.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
         and "cross_sectional_stats.grand_sharpe_ratio" in expected_stats.get("required", []),
@@ -832,6 +831,98 @@ def check_pme_fixture_resolution():
         check(
             broken_cursor.returncode == 1 and "repeated a pagination cursor" in broken_cursor.stdout,
             "a repeated cursor is a failure even if that page claims an eligible commitment",
+        )
+
+
+def check_strategy_demo_resolution():
+    builder = "strategy_expected_statistics_session"
+    smoke = "strategy_date_windows_session"
+    compute = "strategy_expected_statistics"
+    manager_id = "11111111-1111-4111-8111-111111111111"
+    benchmark_id = "22222222-2222-4222-8222-222222222222"
+    demo_catalog = {
+        "demo_set_id": "strategy_lab_core",
+        "manager_fund_series": [{
+            "series_id": manager_id,
+            "pme_commitment_id": "33333333-3333-4333-8333-333333333333",
+        }],
+        "benchmark_series": [{"series_id": benchmark_id}],
+    }
+
+    with tempfile.TemporaryDirectory() as name:
+        directory = pathlib.Path(name)
+        benchmark_path = directory / "strategy_benchmarks.json"
+        benchmark_path.write_text(json.dumps({"demo_set": demo_catalog}), encoding="utf-8")
+        (directory / "orgs.json").write_text(json.dumps({
+            "organizations": [{"id": "org_other"}, {"id": "org_example"}],
+        }), encoding="utf-8")
+
+        def args(probe, contracts=CONTRACTS):
+            return setup_probe_cli(
+                "--resolve-args", contracts, probe, directory, "--organization-id", "org_example",
+            )
+
+        selected = args(builder)
+        smoke_args = args(smoke)
+        check(
+            selected.returncode == 0 and json.loads(selected.stdout) == {
+                "domain": "expected-statistics",
+                "organization_id": "org_example",
+                "return_series_ids": [manager_id, benchmark_id],
+            },
+            "expected-statistics builder uses only advertised manager and benchmark return-series IDs",
+        )
+        check(
+            smoke_args.returncode == 0 and json.loads(smoke_args.stdout) == {
+                "domain": "date-windows", "organization_id": "org_example",
+                "demo_set_id": "strategy_lab_core", "envelope": "minimal",
+            },
+            "builder-only date-windows smoke test uses the demo set alone and a minimal envelope",
+        )
+        session = {"form": {"selectedRecords": [{"id": manager_id}, {"id": benchmark_id}]}}
+        (directory / f"{builder}.json").write_text(
+            json.dumps({"strategy_lab_session": session}), encoding="utf-8",
+        )
+        smoke_path = directory / f"{smoke}.json"
+        minimal_response = {
+            "status": "available", "domain": "date-windows",
+            "strategy_lab_session": {"form": {"selectedRecords": [{"id": manager_id}]}},
+            "coverage": {"status": "available"},
+            "provenance": {
+                "data_scope": {"kind": "illustrative"}, "freshness": {"status": "current"},
+                "reproducibility": {"payload_digest": "sha256:example"},
+            },
+            "validation": {"status": "passed"},
+        }
+        smoke_path.write_text(json.dumps(minimal_response), encoding="utf-8")
+        smoke_validation = setup_probe_cli(CONTRACTS, smoke, smoke_path)
+        check(
+            smoke_validation.returncode == 0,
+            "smoke validation accepts the minimal envelope without full provenance dates",
+        )
+        compute_args = args(compute)
+        check(
+            compute_args.returncode == 0
+            and json.loads(compute_args.stdout) == {"strategy_lab_session": session},
+            "expected-statistics compute receives the selected-series session unchanged, never the smoke session",
+        )
+        benchmark_path.write_text(
+            json.dumps({"demo_set": {**demo_catalog, "benchmark_series": []}}), encoding="utf-8",
+        )
+        missing_series = args(builder)
+        check(
+            missing_series.returncode == 1 and "demo_set.benchmark_series[0].series_id" in missing_series.stdout,
+            "expected-statistics resolution fails when catalog IDs are missing without falling back to demo_set_id",
+        )
+        mixed = json.loads(CONTRACTS.read_text(encoding="utf-8"))
+        next(probe for probe in mixed["probes"] if probe["id"] == builder)["args"]["demo_set_id"] = "strategy_lab_core"
+        mixed_path = directory / "contracts.json"
+        mixed_path.write_text(json.dumps(mixed), encoding="utf-8")
+        (directory / "public-tools.json").write_bytes(PUBLIC_TOOLS.read_bytes())
+        mixed_args = args(builder, mixed_path)
+        check(
+            mixed_args.returncode == 1 and "never send both demo_set_id and return_series_ids" in mixed_args.stdout,
+            "argument resolver rejects a manifest that combines the two Strategy Lab selector forms",
         )
 
 

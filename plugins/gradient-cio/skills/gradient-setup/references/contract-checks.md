@@ -24,9 +24,17 @@ see `shared/contracts/mcp-evidence-and-analytics.md`. Do not require additive
 per-view catalogs or new eligibility hints from every epoch-4 connector.
 
 The Strategy Lab demo probes cannot certify organization-owned series access.
-When separately verifying that path on authorized data, use the installed
+When separately verifying live series on authorized data, use the installed
 schema and `shared/module-scope.md`; never save private responses or IDs to
 the public repository.
+
+Use the advertised demo manager and benchmark `series_id` values for the
+expected-statistics builder; pass its returned session unchanged to compute.
+The separate date-windows smoke test uses only the returned `demo_set_id`
+with `envelope: "minimal"`. If the installed schema does not advertise
+`minimal`, omit the envelope argument for that smoke call. Do not use its
+session for compute or send both input forms in one builder call. Leave the
+smoke test's as-of date blank when the minimal envelope omits it.
 
 ## Optional PME diagnostics
 
