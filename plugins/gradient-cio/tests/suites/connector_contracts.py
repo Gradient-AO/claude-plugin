@@ -1,5 +1,6 @@
 """Connector manifest and contract-checker CLI regressions."""
 
+import calendar
 import json
 import pathlib
 import re
@@ -185,6 +186,7 @@ def contract_manifest():
     check_setup_organization_selection()
     check_pme_fixture_resolution()
     check_strategy_demo_resolution()
+    check_attribution_window_resolution()
     """Validate the active connector manifest and setup guidance."""
     contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
     probes = contracts["probes"]
@@ -923,6 +925,100 @@ def check_strategy_demo_resolution():
         check(
             mixed_args.returncode == 1 and "never send both demo_set_id and return_series_ids" in mixed_args.stdout,
             "argument resolver rejects a manifest that combines the two Strategy Lab selector forms",
+        )
+
+
+def check_attribution_window_resolution():
+    summary = "portfolio_attribution"
+    periods = "portfolio_attribution_periods"
+    portfolio_id = "11111111-1111-4111-8111-111111111111"
+    final_date = "2026-11-30"
+
+    with tempfile.TemporaryDirectory() as name:
+        directory = pathlib.Path(name)
+
+        def save(probe, response):
+            path = directory / f"{probe}.json"
+            path.write_text(json.dumps(response), encoding="utf-8")
+            return path
+
+        save("orgs", {"organizations": [{"id": "org_example"}]})
+        save("sample_portfolio", {"portfolios": [{"portfolio_id": portfolio_id}]})
+        for selected_date in ("2026-09-30", final_date):
+            save("portfolio_returns_summary", {
+                "coverage": {"selected_end_date": selected_date, "source_end_date": "2026-12-31"},
+                "provenance": {"as_of": "2026-12-12"},
+            })
+            for probe in (summary, periods):
+                result = setup_probe_cli("--resolve-args", CONTRACTS, probe, directory)
+                request = json.loads(result.stdout) if result.returncode == 0 else {}
+                check(
+                    request.get("portfolio_id") == portfolio_id
+                    and request.get("organization_id") == "org_example"
+                    and request.get("end_date") == selected_date
+                    and request.get("trailing_months") == 12
+                    and "start_date" not in request,
+                    f"{probe} requests exactly 12 trailing months through {selected_date} from selected history",
+                )
+
+        months = [(2025, 12)] + [(2026, month) for month in range(1, 12)]
+        observed_periods = [
+            {"period_date": f"{year:04d}-{month:02d}-{calendar.monthrange(year, month)[1]:02d}"}
+            for year, month in months
+        ]
+        observed_periods[0].update(dict.fromkeys((
+            "linked_total_effect", "cumulative_linked_allocation_effect",
+            "cumulative_linked_selection_effect", "cumulative_linked_interaction_effect",
+            "cumulative_linked_total_effect",
+        ), 0.01))
+        shared = {
+            **PROBE_ENVELOPE,
+            "portfolio": {"portfolio_id": portfolio_id, "record_kind": "example"},
+            "coverage": {"status": "available"},
+            "period": {
+                "required_period_count": 12, "observed_period_count": 12,
+                "requested_end_date": final_date, "observed_end_date": final_date,
+            },
+        }
+        summary_response = {
+            **shared,
+            "method": {
+                "name": "realized_brinson_fachler", "model": "brinson_fachler",
+                "interaction": "reported_separately", "linking": "symmetric_carino",
+            },
+            "basis": {"effect_unit": "decimal_fraction"},
+            "currency": {"calculation_currency": "USD"},
+            "summary": {"total_attribution": 0.01},
+            "residual": {"within_tolerance": True},
+            "segments": [{"total_effect": 0.01}],
+            "diagnostics": {},
+        }
+
+        def validate(probe, response):
+            return setup_probe_cli(CONTRACTS, probe, save(probe, response))
+
+        periods_response = {**shared, "periods": observed_periods}
+        for probe, response in ((summary, summary_response), (periods, periods_response)):
+            check(validate(probe, response).returncode == 0, f"{probe} accepts the complete example window")
+            for field, wrong in (
+                ("required_period_count", 13), ("observed_period_count", 11),
+                ("observed_end_date", "2026-10-31"),
+            ):
+                failed = validate(probe, {**response, "period": {**shared["period"], field: wrong}})
+                check(
+                    failed.returncode == 1 and f"period.{field} expected" in failed.stdout,
+                    f"{probe} rejects an incorrect {field}",
+                )
+        failed = validate(periods, {**periods_response, "periods": observed_periods[:-1]})
+        check(
+            failed.returncode == 1 and "periods[11].period_date" in failed.stdout,
+            "projected attribution cannot pass when its last month is omitted",
+        )
+        save("portfolio_returns_summary", {"coverage": {"source_end_date": final_date}})
+        missing = setup_probe_cli("--resolve-args", CONTRACTS, summary, directory)
+        check(
+            missing.returncode == 1 and "no non-null coverage.selected_end_date" in missing.stdout,
+            "attribution resolution does not substitute a date when selected history is missing",
         )
 
 

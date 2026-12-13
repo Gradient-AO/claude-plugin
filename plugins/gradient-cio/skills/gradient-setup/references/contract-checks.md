@@ -22,6 +22,11 @@ The full historical returns probe checks projection on the managed example
 portfolio. For a public-data field discovery example with no portfolio,
 see `shared/contracts/mcp-evidence-and-analytics.md`. Do not require additive
 per-view catalogs or new eligibility hints from every epoch-4 connector.
+Both realized-attribution probes use the same `coverage.selected_end_date`
+returned by `portfolio_returns_summary` and request 12 trailing months.
+Verify that the managed example reports 12 required and 12 observed periods
+and that both windows end on that selected month. Do not hard-code a date or
+substitute the response retrieval date.
 
 The Strategy Lab demo probes cannot certify organization-owned series access.
 When separately verifying live series on authorized data, use the installed

@@ -1078,6 +1078,7 @@
         "coverage.status",
         "coverage.missing_reasons",
         "coverage.selected_point_count",
+        "coverage.selected_end_date",
         "coverage.sections.standard_periods.status",
         "coverage.sections.risk_metrics.status",
         "coverage.sections.benchmark_relative.status",
@@ -1118,6 +1119,9 @@
         "benchmark_relative.next_cursor",
         "benchmark_relative.total_count",
         "benchmark_relative.sort_order"
+      ],
+      "non_null": [
+        "coverage.selected_end_date"
       ],
       "equals": {
         "portfolio.record_kind": "example",
@@ -1272,14 +1276,17 @@
       "set": "full",
       "tool": "get_portfolio_attribution",
       "depends_on": [
-        "sample_portfolio"
+        "orgs",
+        "sample_portfolio",
+        "portfolio_returns_summary"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "benchmark_role": "policy",
         "parent_allocation_id": "root",
-        "start_date": "2025-09-30",
-        "end_date": "2026-09-30",
+        "end_date": "<portfolio_returns_summary:coverage.selected_end_date>",
+        "trailing_months": 12,
         "sections": [
           "summary",
           "segments",
@@ -1309,8 +1316,14 @@
         "method.model": "brinson_fachler",
         "method.interaction": "reported_separately",
         "method.linking": "symmetric_carino",
+        "period.required_period_count": 12,
+        "period.observed_period_count": 12,
         "basis.effect_unit": "decimal_fraction",
         "residual.within_tolerance": true
+      },
+      "equals_args": {
+        "period.requested_end_date": "end_date",
+        "period.observed_end_date": "end_date"
       }
     },
     {
@@ -1318,18 +1331,22 @@
       "set": "full",
       "tool": "get_portfolio_attribution",
       "depends_on": [
-        "sample_portfolio"
+        "orgs",
+        "sample_portfolio",
+        "portfolio_returns_summary"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "benchmark_role": "policy",
         "parent_allocation_id": "root",
-        "start_date": "2025-09-30",
-        "end_date": "2026-09-30",
+        "end_date": "<portfolio_returns_summary:coverage.selected_end_date>",
+        "trailing_months": 12,
         "sections": [
           "periods"
         ],
         "fields": [
+          "portfolio",
           "periods",
           "period",
           "coverage"
@@ -1346,7 +1363,15 @@
         "periods[0].cumulative_linked_total_effect"
       ],
       "equals": {
-        "coverage.status": "available"
+        "portfolio.record_kind": "example",
+        "coverage.status": "available",
+        "period.required_period_count": 12,
+        "period.observed_period_count": 12
+      },
+      "equals_args": {
+        "period.requested_end_date": "end_date",
+        "period.observed_end_date": "end_date",
+        "periods[11].period_date": "end_date"
       }
     },
     {
