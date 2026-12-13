@@ -40,6 +40,10 @@ including field-level basis, uncertainty, lineage, validation, publishing
 rights, disclosures, portfolio identity, factor mappings, and benchmark
 origin.
 
+For return context in either mode, run the shared Historical standard periods
+projection before using `standard_periods`. Use figures only from rows with
+`coverage_status: available`; preserve each other period and its missing reason.
+
 ## Shared rules
 
 - Historical attribution comes only from `get_portfolio_attribution`; governed

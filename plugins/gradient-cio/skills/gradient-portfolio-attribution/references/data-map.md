@@ -23,7 +23,10 @@ does not already provide the display name. When called, retain benchmark
 market-data versus simulated/derived origin, derivation, validation, currency
 exposures, license tier, response-semantics v2 field metadata and disclosures.
 
-If return coverage is `partial`, state the coverage gap in the report. Name
+Apply the shared Historical standard periods projection to `standard_periods`.
+Do not use figures unless the exact row has `coverage_status: available`;
+preserve other period labels and missing reasons. If return coverage is
+`partial`, state the coverage gap in the report. Name
 `not_yet_funded` commitments as having no funded return history and identify
 returned partial 2016 and 2026 calendar years from `month_count`, `partial`,
 `coverage_status`, and `missing_reason`; never present them as full-year returns. If a

@@ -1,0 +1,43 @@
+{
+  "coverage": {"status": "available"},
+  "standard_periods": [
+    {
+      "period": "trailing_3m",
+      "label": "Trailing 3 months",
+      "coverage_status": "available",
+      "month_count": 3,
+      "total_return": 0.021,
+      "policy_benchmark_coverage_status": "available",
+      "policy_benchmark_return": 0.016,
+      "arithmetic_excess_return": 0.005
+    },
+    {
+      "period": "trailing_1y",
+      "label": "Trailing 1 year",
+      "coverage_status": "partial",
+      "month_count": 3,
+      "required_months": 12,
+      "missing_reason": "Trailing 1 year requires 12 monthly observations; 3 are available.",
+      "annualized_return": 0.915,
+      "annualized_volatility": 0.487,
+      "policy_benchmark_coverage_status": "available",
+      "policy_benchmark_return": 0.702,
+      "arithmetic_excess_return": 0.213
+    },
+    {
+      "period": "trailing_3y",
+      "label": "Trailing 3 years",
+      "annualized_return": -0.419
+    },
+    {
+      "period": "itd",
+      "label": "Since inception",
+      "coverage_status": "available",
+      "total_return": 0.024,
+      "policy_benchmark_coverage_status": "unavailable",
+      "policy_benchmark_missing_reason": {"code": "insufficient_overlap"},
+      "policy_benchmark_return": 0.422,
+      "arithmetic_excess_return": -0.398
+    }
+  ]
+}

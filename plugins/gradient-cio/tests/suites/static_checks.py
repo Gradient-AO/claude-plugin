@@ -28,6 +28,7 @@ from suites.static.report_validators import (
     sources_appendix_contract_checks,
 )
 from suites.static.source_hygiene import source_hygiene_checks
+from suites.static.standard_period_coverage import standard_period_coverage_checks
 
 
 def static(allow_branded):
@@ -38,6 +39,7 @@ def static(allow_branded):
     self_contained_report_skill_checks(skills, validator_manifest)
     sources_appendix_contract_checks()
     registered_json_validator_checks(validator_manifest)
+    standard_period_coverage_checks()
     handoff_contract_checks()
     attribution_compare_contract_checks()
     attribution_evidence_gate_checks()

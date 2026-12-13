@@ -21,6 +21,7 @@ from report_theme import (
     THEME_VERSION,
     default_confidentiality,
 )
+from standard_periods import validate_standard_period_evidence
 
 TOOLS_ROOT = Path(__file__).resolve().parent.parent / "tools"
 if str(TOOLS_ROOT) not in sys.path:
@@ -377,7 +378,7 @@ def normalize_report_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
     """Return validated metadata with centrally derived defaults."""
     if not isinstance(metadata, dict):
         raise LayoutPolicyError(["report meta must be an object"])
-    errors: list[str] = []
+    errors = validate_standard_period_evidence(metadata)
     for field in REQUIRED_METADATA_FIELDS:
         if not isinstance(metadata.get(field), str) or not metadata[field].strip():
             errors.append(f"meta.{field} is required and must be a non-empty string")

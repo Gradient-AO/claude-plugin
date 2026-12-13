@@ -45,6 +45,9 @@ For Section 9, cite `commitments-cashflow.metrics.cashflow_breakeven` only when 
 cumulative `status`, `period`, and value; never infer breakeven from a positive single-period flow or
 truncated rows, and never present `commitment_pacing` as target-band Portfolio Drift evidence.
 
+For §5.1, apply the shared Historical standard periods projection before using
+`standard_periods`. Use figures only from rows with `coverage_status: available`;
+preserve the other period labels and show `Not available — <missing_reason>`.
 For every trailing 12M return or comparison, use exactly 12 inclusive month-end observations ending at the
 selected period end. Do not treat the two endpoints as an extra thirteenth month and do not use 11 intervals
 as a substitute for 12 returned month-end observations.

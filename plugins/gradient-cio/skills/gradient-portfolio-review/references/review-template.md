@@ -50,8 +50,9 @@ points; never derive a time series in the report.
 Fallbacks are explicit:
 
 - If calendar-year benchmark returns are unavailable, use signed
-  **Standard-period excess returns** for 3M, YTD, 1Y, 3Y, 5Y and ITD and label
-  the bars exactly that way.
+  bars titled **Standard-period excess returns** for covered 3M, YTD, 1Y,
+  3Y, 5Y and ITD rows. List the missing reasons for omitted periods beside the
+  bars; if no comparison is covered, use a typed unavailable block instead.
 - If benchmark growth is unavailable, render the returned portfolio Growth of
   100 line plus `Not available — benchmark series not returned`. Do not derive
   a benchmark line.

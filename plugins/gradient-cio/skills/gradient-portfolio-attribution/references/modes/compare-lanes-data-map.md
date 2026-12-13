@@ -22,6 +22,9 @@ The planned tools are callable only when their exact capability entry is availab
 | Simulated | `simulate_portfolio_attribution` | Scenario ID, simulation method, lane identifiers, effects and uncertainty |
 
 For `get_portfolio_historical_returns`, project explicit `fields`, use `limit: 100`, preserve `no_subject_returns` and `not_yet_funded`, and disclose partial calendar years 2016 and 2026.
+Apply the shared Historical standard periods projection to any `standard_periods`
+return context. Use figures only from `coverage_status: available` rows; retain
+the other periods and their missing reasons without figures.
 
 ### Benchmark and excess boundary
 

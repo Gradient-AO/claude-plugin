@@ -4,6 +4,10 @@ Load every tool schema before calling it. Pass `organization_id` when the loaded
 `module-scope.md` first. Record tool, key arguments, `provenance.as_of`, data-scope label, validation status
 and payload digest for every source row.
 
+Use the shared Historical standard periods projection for `standard_periods`.
+Show figures only for `coverage_status: available` rows; retain other period
+labels and missing reasons.
+
 ## Required Portfolio Analytics evidence
 
 | Need | Tool and arguments | Use |

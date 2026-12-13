@@ -88,6 +88,11 @@ fixed-income aggregates, attribution, liquidity, and forward-assumption bases
 without local recomputation. Read `${CLAUDE_PLUGIN_ROOT}/shared/writing-standards.md` and
 `references/analysis-examples.md` only before drafting analysis.
 
+In both modes, run the shared Historical standard periods projection before
+using `standard_periods`. Use figures only from rows with
+`coverage_status: available`; keep other periods as `Not available —
+<missing_reason>`. Apply this equally to executive tiles and performance charts.
+
 Title `check_portfolio_policy.return_objective` **Return objective on user
 assumptions** and label it `return_source=user`,
 `weight_basis=policy_targets`. Add a separate CMA-basis line from
@@ -102,7 +107,8 @@ the same period, show both as **policy benchmark entity** and **linked segment
 composite**. Never select one silently.
 
 Signal: breach for any policy Breach; otherwise watch for policy Watch or
-underperformance over both 1Y and 3Y; otherwise satisfactory; insufficient
+underperformance evidenced over both 1Y and 3Y (never infer it from an
+unavailable period); otherwise satisfactory; insufficient
 when returns and allocation are unavailable. Preserve policy `not_assessed`.
 The level sets colour only: write `signal.label` as a plain sentence naming the
 finding ("One asset class near its policy limit"), never "1 on watch".

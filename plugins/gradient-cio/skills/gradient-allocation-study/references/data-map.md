@@ -3,6 +3,9 @@
 ## Shared MCP evidence and analytics expansion
 
 For every mode, apply `${CLAUDE_PLUGIN_ROOT}/shared/contracts/mcp-evidence-and-analytics.md`.
+Gate `standard_periods` with its Historical standard periods projection before
+using any figures. An unavailable row keeps its period label and `missing_reason`,
+even when the overall historical-return section contains usable evidence.
 Retain response-semantics v2 field metadata and disclosures, list
 `total_count`, portfolio model identity/factor mappings/proxy flags, and
 benchmark origin/validation/licensing. Baseline CMA evidence includes basis,

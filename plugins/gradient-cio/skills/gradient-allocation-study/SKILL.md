@@ -45,6 +45,9 @@ Select exactly one mode and set `meta.mode` before validation:
 - Resolve the organization, call `get_gradient_capabilities` once and select an existing portfolio.
 - Capture mandate, policy benchmark, horizon, risk budget and user-supplied constraints.
 - Use only server-returned values. Preserve basis, method, units, dates, coverage, truncation and request IDs.
+- In every mode run the shared Historical standard periods projection before
+  using `standard_periods`. Use figures only from rows with
+  `coverage_status: available`; keep other periods as `Not available — <missing_reason>`.
 - Keep policy-tree rows, exposure classifications, return evidence and assumptions separate.
 - Historical attribution comes only from `get_portfolio_attribution`; never derive it locally.
 - Missing constraints or governed results stay typed unavailable. Do not infer policy status or numeric targets.

@@ -3,6 +3,10 @@
 Load every tool schema before calling it. Pass `organization_id` when offered. Read `module-scope.md` first.
 Record tool, key arguments, as-of date, data scope, validation status and payload digest per source.
 
+Use the shared Historical standard periods projection for `standard_periods`.
+Show figures only for `coverage_status: available` rows; retain other period
+labels and missing reasons.
+
 ## Required evidence
 
 | Need | Tool and arguments | Use |

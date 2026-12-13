@@ -18,7 +18,10 @@ Record tool, key arguments, as-of date, data scope, validation status and payloa
 
 Embed usable chart items unchanged. Preserve basis, fingerprint, display units, truncation and unavailable
 reasons. Do not derive sleeve returns or risk from total-portfolio rows.
-State partial historical-return coverage as a report gap, including `not_yet_funded` commitments and the
+Use the shared Historical standard periods projection: show figures only for
+`standard_periods` rows with `coverage_status: available`; preserve other labels
+and missing reasons. State partial historical-return coverage as a report gap,
+including `not_yet_funded` commitments and the
 partial 2016 and 2026 calendar years from their `month_count`, `partial`, `coverage_status`, and
 `missing_reason`; never present them as full-year returns. For `no_subject_returns`, state that the selected
 portfolio has no subject return history and do not substitute benchmark, commitment or Strategy Lab returns.
