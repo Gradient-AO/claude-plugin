@@ -19,6 +19,8 @@ metadata:
 
 Before using any expected return, excess return, or Sharpe ratio, read `references/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
 
+For every historical attribution response, apply the **Portfolio return reconciliation gate** in `${CLAUDE_PLUGIN_ROOT}/shared/contracts/portfolio-attribution.md` before using its effects in the memo or presentation.
+
 
 Use when a portfolio, allocation, rebalance, manager, commitment, or policy
 review must end in a recommendation and requested vote. For periodic

@@ -68,8 +68,11 @@ one-line cited explanation.
 
 If an allocation limit equals either the observed current actual weight or the
 policy target, emit `limit basis unverified`, not Breach. When
-`diagnostics.entity_return_reconciliation` exceeds 25 bp, show the historical
-policy benchmark entity and attribution linked segment composite separately.
+the returned benchmark-side reconciliation gap exceeds 25 bp, show the
+historical policy benchmark entity and attribution linked segment composite
+separately. Apply the shared **Portfolio return reconciliation gate** to the
+portfolio-side gap before using any effects. Keep independently sourced
+historical returns even when the attribution lane is blocked.
 
 ### Strategy Lab supplement
 

@@ -9,6 +9,96 @@ import tempfile
 from suites.harness import FIX, ROOT, SKILL_REQUIREMENTS, check
 
 
+def attribution_evidence_gate_checks():
+    cases = (
+        ("attribution", "validate_attribution.py", "portfolio-attribution-report.json"),
+        ("attribution", "validate_attribution_compare.py", "attribution-compare-fallback.json"),
+        ("review", "validate_review.py", "portfolio.json"),
+        ("allocation-study", "validate_construction.py", "construction-fixed-income.json"),
+        ("decision-ic-memo", "validate_memo.py", "ic.md"),
+    )
+    skill_names = {
+        "attribution": "portfolio-attribution",
+        "review": "portfolio-review",
+    }
+
+    def run(script, *args):
+        return subprocess.run(
+            [sys.executable, str(script), *map(str, args)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        response = pathlib.Path(tmp) / "attribution-response.json"
+        reconciled = pathlib.Path(tmp) / "reconciled-response.json"
+        receipt = {
+            "attributed_portfolio_return": 0.03208,
+            "portfolio_entity_return": 0.095172,
+            "portfolio_attribution_minus_entity_return": -0.063092,
+            "benchmark_composite_minus_entity_return": 0,
+        }
+        payload = {
+            "validation": {"status": "passed"},
+            "data": {"diagnostics": {"entity_return_reconciliation": receipt}},
+        }
+        response.write_text(json.dumps(payload), encoding="utf-8")
+        for skill, script, fixture in cases:
+            validator = ROOT / "skills" / f"gradient-{skill_names.get(skill, skill)}" / "scripts" / script
+            blocked = run(validator, FIX / fixture, "--attribution-evidence", response)
+            check(
+                blocked.returncode == 1
+                and "Attribution does not reconcile" in blocked.stderr
+                and "3.21%" in blocked.stderr
+                and "9.52%" in blocked.stderr,
+                f"{script} blocks unreconciled attribution despite passed status and a matching benchmark",
+            )
+
+        gate = ROOT / "shared" / "validate_attribution_evidence.py"
+        rejected = pathlib.Path(tmp) / "failed-reconciliation.json"
+        rejected.write_text(
+            json.dumps(
+                {"error": {
+                    "code": "semantic_validation_failed",
+                    "http_status": 422,
+                    "failed_checks": [{
+                        "id": "portfolio_attribution_entity_return_reconciliation",
+                        "observed": receipt,
+                    }],
+                }}
+            ),
+            encoding="utf-8",
+        )
+        failed = run(gate, rejected)
+        check(
+            failed.returncode == 1 and "3.21%" in failed.stderr and "9.52%" in failed.stderr,
+            "evidence preflight reports both governed returns from a blocking server receipt",
+        )
+
+        receipt["portfolio_attribution_minus_entity_return"] = 0.0025
+        receipt["portfolio_entity_return"] = 0.02958
+        reconciled.write_text(json.dumps([{"text": json.dumps(payload)}]), encoding="utf-8")
+        for skill, script, fixture in cases:
+            validator = ROOT / "skills" / f"gradient-{skill_names.get(skill, skill)}" / "scripts" / script
+            confirmed = run(validator, FIX / fixture, "--attribution-evidence", reconciled)
+            check(
+                confirmed.returncode == 0,
+                f"{script} keeps its valid report at exactly 25 bp"
+                + (f": {confirmed.stdout} {confirmed.stderr}" if confirmed.returncode else ""),
+            )
+
+        receipt["portfolio_attribution_minus_entity_return"] = 0.002501
+        over_positive = pathlib.Path(tmp) / "over-positive.json"
+        over_positive.write_text(json.dumps(payload), encoding="utf-8")
+        mixed = run(gate, reconciled, over_positive)
+        check(
+            mixed.returncode == 1 and "over-positive.json" in mixed.stderr,
+            "evidence preflight blocks the second scope on a positive gap strictly above 25 bp",
+        )
+
+
 def attribution_compare_contract_checks():
     validator = (
         ROOT

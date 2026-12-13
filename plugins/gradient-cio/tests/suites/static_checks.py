@@ -10,6 +10,7 @@ from suites.renderer_regressions import chart_renderer
 from suites.report_validators import connector_cutover
 from suites.static.attribution import (
     attribution_compare_contract_checks,
+    attribution_evidence_gate_checks,
     attribution_skill_contract_checks,
 )
 from suites.static.catalog_routing import catalog_routing_checks
@@ -39,6 +40,7 @@ def static(allow_branded):
     registered_json_validator_checks(validator_manifest)
     handoff_contract_checks()
     attribution_compare_contract_checks()
+    attribution_evidence_gate_checks()
     public_example_cover_checks()
     analysis_example_checks()
     private_markets_pme_contract_checks()

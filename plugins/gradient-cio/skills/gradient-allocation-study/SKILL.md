@@ -20,6 +20,8 @@ metadata:
 
 Before using any expected return, excess return, or Sharpe ratio, read `references/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
 
+In every mode, apply the **Portfolio return reconciliation gate** in `${CLAUDE_PLUGIN_ROOT}/shared/contracts/portfolio-attribution.md` before drafting or rendering with historical attribution evidence.
+
 
 Study a total-plan or sleeve allocation for an existing Gradient portfolio. The committee decides; this skill never creates, updates or rebalances a portfolio.
 

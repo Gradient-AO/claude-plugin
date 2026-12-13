@@ -41,6 +41,7 @@ from report_constants import (  # noqa: E402
     NEUTRAL_RECOMMENDATION_PATTERNS,
 )
 from report_vocab import ATTRIBUTION_VOCAB  # noqa: E402
+from validate_attribution_evidence import report_cli_args  # noqa: E402
 
 
 PROHIBITED_REPORT_PATTERNS = (
@@ -565,10 +566,10 @@ def validate(document: JsonValue) -> list[str]:
 
 def main(argv: list[str]) -> int:
     """Run portfolio-attribution validation."""
-    if len(argv) != 2:
-        print(f"usage: {Path(argv[0]).name} <report.json>")
-        return 2
-    document, load_error = load_json(Path(argv[1]))
+    report, status = report_cli_args(argv)
+    if report is None:
+        return status
+    document, load_error = load_json(report)
     if load_error is not None:
         print(f"ERROR — {load_error}")
         return 2

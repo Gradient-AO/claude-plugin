@@ -20,6 +20,8 @@ metadata:
 
 Before using any expected return, excess return, or Sharpe ratio, read `references/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
 
+For every historical attribution response, apply the **Portfolio return reconciliation gate** in `${CLAUDE_PLUGIN_ROOT}/shared/contracts/portfolio-attribution.md` before drafting or rendering the review.
+
 Use for periodic total-portfolio monitoring without a requested trade, vote, or
 recommendation. Default to a 6–8 page brief; use the 15–20 page comprehensive
 mode for full, detailed, deep-dive, or board-book requests. Base name:

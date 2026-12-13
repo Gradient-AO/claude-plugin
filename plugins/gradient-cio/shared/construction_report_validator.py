@@ -29,6 +29,7 @@ from report_constants import (
     LOCAL_CALC_TAG_PATTERNS,
 )
 from report_vocab import CONSTRUCTION_VOCAB
+from validate_attribution_evidence import report_cli_args
 
 
 COMMON_FORBIDDEN_PATTERNS = (
@@ -1010,10 +1011,10 @@ def validate_construction_report(
 
 def run_construction_cli(argv: list[str], expected_mode: str | None = None) -> int:
     """Run a local skill validator through the shared construction registry."""
-    if len(argv) != 2:
-        print(f"usage: {Path(argv[0]).name} <report.json>")
-        return 2
-    document, load_error = load_json(Path(argv[1]))
+    report, status = report_cli_args(argv)
+    if report is None:
+        return status
+    document, load_error = load_json(report)
     if load_error is not None:
         print(f"ERROR — {load_error}")
         return 2
