@@ -56,7 +56,7 @@ def build_manifest(
         if (
             isinstance(tool, str)
             and tool not in MUTATING_TOOLS
-            and probe.get("set") in {"standard", "full", "optional"}
+            and probe.get("set") in {"standard", "full"}
             and tool not in probe_by_tool
         ):
             probe_by_tool[tool] = probe

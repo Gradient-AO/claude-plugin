@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Check responses and resolve chained arguments from contracts.json.
 
-Usage: python check_contract.py contracts.json <probe_id> response.json
+Usage: python check_contract.py contracts.json <probe_id> response.json [--responses-dir responses_dir]
        python check_contract.py --resolve-args contracts.json <probe_id> responses_dir [--organization-id <id>]
+       python check_contract.py --next-page contracts.json <probe_id> responses_dir [--organization-id <id>]
        python check_contract.py --validate-connector contracts.json capabilities.json
        python check_contract.py --validate-mode contracts.json <skill> <mode> capabilities.json [responses_dir]
-Prints PASS or FAIL with the missing paths; exit code 0 = pass, 1 = fail.
+Prints PASS, FAIL, or NOT RUN; exit code 0 = success, 1 = fail, 2 = not run.
 Paths use dots and [n] indexes, e.g. "organizations[0].id". An empty list counts as present.
 """
 import json, math, re, sys
@@ -13,6 +14,11 @@ import json, math, re, sys
 MISSING = object()
 PLACEHOLDER = re.compile(r"^<([a-z0-9_]+):([^>]+)>$")
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+
+
+class FixtureNotReady(ValueError):
+    """Valid probe evidence establishes that no eligible fixture exists."""
+
 
 def get(obj, path):
     for part in re.findall(r"[^.\[\]]+|\[\d+\]", path):
@@ -48,18 +54,69 @@ def resolve_value(value, contracts, responses_dir, organization_id=None):
     if not match:
         return value
     dependency_id, path = match.groups()
-    if probe_by_id(contracts, dependency_id) is None:
+    dependency = probe_by_id(contracts, dependency_id)
+    if dependency is None:
         raise ValueError(f"unknown dependency probe {dependency_id}")
+    if dependency.get("pme_lookup") and path == "selected_commitment_id":
+        commitment_id, cursor = scan_pme_exposure(contracts, dependency, responses_dir)
+        if commitment_id is not None:
+            return commitment_id
+        if cursor is not None:
+            raise ValueError(f"dependency {dependency_id} is incomplete; follow next_cursor")
+        raise FixtureNotReady("no exposure returned pme_ready: true")
     response_path = responses_dir / f"{dependency_id}.json"
     if not response_path.is_file():
+        if path == "strategy_lab_session" and dependency.get("args", {}).get("domain") == "private-markets-pme":
+            # Distinguish an exhausted fixture search from a missing builder result.
+            resolve_value(dependency["args"]["commitment_id"], contracts, responses_dir)
         raise ValueError(f"missing dependency response {response_path}")
     response = load(response_path)
     if dependency_id == "orgs" and path in {"selected_organization.id", "organizations[0].id"}:
         return resolve_organization_id(response, organization_id)
+    if path == "strategy_lab_session" and dependency.get("equals_args"):
+        ok, message = _validate_probe_response(contracts, dependency, response, responses_dir)
+        if not ok:
+            raise ValueError(message)
     resolved = get(response, path)
     if resolved is MISSING or resolved is None:
         raise ValueError(f"dependency {dependency_id} has no non-null {path}")
     return resolved
+
+
+def scan_pme_exposure(contracts, probe, responses_dir):
+    """Read contiguous saved pages in tool order; return a selection or the next cursor."""
+    portfolio_id = resolve_value(probe["args"]["portfolio_id"], contracts, responses_dir)
+    seen_cursors = set()
+    seen_commitments = set()
+    cursor = None
+    page_number = 1
+    while True:
+        suffix = "" if page_number == 1 else f".{page_number}"
+        path = responses_dir / f"{probe['id']}{suffix}.json"
+        if not path.is_file():
+            if cursor is not None:
+                return None, cursor
+            raise ValueError(f"missing dependency response {path}")
+        page = load(path)
+        ok, message = _validate_probe_response(contracts, probe, page)
+        if not ok:
+            raise ValueError(message)
+        if get(page, "portfolio.portfolio_id") != portfolio_id:
+            raise ValueError(f"{path.name} returned a different portfolio_id")
+        rows = page["exposures"]
+        row_ids = {row["commitment_id"] for row in rows}
+        if len(row_ids) != len(rows) or seen_commitments & row_ids:
+            raise ValueError(f"{path.name} repeated exposure commitment IDs")
+        seen_commitments.update(row_ids)
+        cursor = page["next_cursor"]
+        if cursor in seen_cursors:
+            raise ValueError(f"{path.name} repeated a pagination cursor")
+        selected = next((row["commitment_id"] for row in rows if row["pme_ready"] is True), None)
+        if selected is not None or not page["has_more"]:
+            return selected, None
+        seen_cursors.add(cursor)
+        page_number += 1
+
 
 def resolve_organization_id(response, requested_id):
     rows = get(response, "organizations")
@@ -130,6 +187,13 @@ def validate_manifest(contracts, public_tools=None):
         tool_name = probe.get("tool")
         if allowed_tools is not None and tool_name not in allowed_tools:
             errors.append(f"{probe_id}: unknown public tool {tool_name!r}")
+        equals_args = probe.get("equals_args", {})
+        if not isinstance(equals_args, dict) or any(
+            not isinstance(path, str) or not path
+            or not isinstance(arg, str) or arg not in probe.get("args", {})
+            for path, arg in equals_args.items()
+        ):
+            errors.append(f"{probe_id}: equals_args must map response paths to declared arguments")
         contains = probe.get("contains", {})
         if (
             not isinstance(contains, dict)
@@ -449,6 +513,19 @@ def resolve_args(argv):
     responses_dir = pathlib.Path(argv[4])
     try:
         args = resolve_value(probe["args"], contracts, responses_dir, organization_id)
+        if argv[1] == "--next-page":
+            if not probe.get("pme_lookup"):
+                raise ValueError("next-page requires a PME exposure lookup")
+            commitment_id, cursor = scan_pme_exposure(contracts, probe, responses_dir)
+            if commitment_id is not None:
+                print(f"PASS {probe_id}: found a PME-ready commitment")
+                return 0
+            if cursor is None:
+                raise FixtureNotReady("no exposure returned pme_ready: true")
+            args["cursor"] = cursor
+    except FixtureNotReady as error:
+        print(f"NOT RUN {probe_id}: {error}")
+        return 2
     except ValueError as error:
         print(f"FAIL {probe_id}: {error}"); return 1
     print(json.dumps(args, separators=(",", ":")))
@@ -559,21 +636,56 @@ def validate_connector(argv):
     return 0
 
 
-def _validate_probe_response(contracts, probe, resp):
+def _validate_probe_response(contracts, probe, resp, responses_dir=None):
     pid = probe["id"]
     if isinstance(resp, dict) and "error" in resp:
         e = resp["error"]
-        return False, f"FAIL {pid}: error {e.get('code')} http {e.get('http_status')}"
+        if not isinstance(e, dict):
+            return False, f"FAIL {pid}: {e}"
+        request_id = e.get("request_id") or resp.get("request_id")
+        suffix = f" request_id={request_id}" if request_id else ""
+        return False, f"FAIL {pid}: error {e.get('code')} http {e.get('http_status')}{suffix}"
+    if probe["tool"] == "build_strategy_lab_session" and probe.get("args", {}).get("domain") == "private-markets-pme":
+        if get(resp, "status") == "unavailable":
+            details = ", ".join(
+                f"{key}={resp[key]}" for key in ("unavailable_reason", "error_code", "http_status", "request_id")
+                if resp.get(key) is not None
+            )
+            return False, f"FAIL {pid}: builder unavailable" + (f" ({details})" if details else "")
+        # Older connectors put builder lineage inside the delivery provenance.
+        if get(resp, "source_provenance") is MISSING and get(resp, "provenance.builder") is not MISSING:
+            resp = {**resp, "source_provenance": resp["provenance"]}
     paths = list(probe["required"]) + (contracts["envelope"] if probe.get("envelope", True) else [])
     missing = [p for p in paths if get(resp, p) is MISSING]
     if missing:
         return False, f"FAIL {pid}: missing {', '.join(missing)}"
+    if probe.get("pme_lookup"):
+        rows, has_more, cursor = resp["exposures"], resp["has_more"], resp["next_cursor"]
+        if not isinstance(rows, list) or any(
+            not isinstance(row, dict)
+            or not isinstance(row.get("commitment_id"), str) or not row["commitment_id"].strip()
+            or not isinstance(row.get("pme_ready"), bool)
+            for row in rows
+        ):
+            return False, f"FAIL {pid}: invalid exposure commitment_id or pme_ready"
+        if not isinstance(has_more, bool) or (
+            has_more and (not rows or not isinstance(cursor, str) or not cursor.strip())
+        ) or (not has_more and cursor is not None):
+            return False, f"FAIL {pid}: inconsistent exposure pagination"
     null = [p for p in probe.get("non_null", []) if get(resp, p) in (MISSING, None)]
     if null:
         return False, f"FAIL {pid}: null {', '.join(null)}"
+    expected_values = dict(probe.get("equals", {}))
+    for path, arg in probe.get("equals_args", {}).items():
+        if responses_dir is None:
+            return False, f"FAIL {pid}: comparing {path} requires a response directory"
+        try:
+            expected_values[path] = resolve_value(probe["args"][arg], contracts, responses_dir)
+        except ValueError as error:
+            return False, f"FAIL {pid}: cannot verify {path}: {error}"
     unequal = [
         f"{p} expected {expected!r}, got {get(resp, p)!r}"
-        for p, expected in probe.get("equals", {}).items()
+        for p, expected in expected_values.items()
         if get(resp, p) is MISSING or get(resp, p) != expected
     ]
     if unequal:
@@ -717,16 +829,32 @@ def validate_mode(argv):
         )
         return 0
     failed_probes = []
+    fixture_not_ready = False
     for probe_id in required_probe_ids:
         probe = probe_by_id(contracts, probe_id)
         if probe is None:
             failed_probes.append(f"{probe_id}: unknown probe")
             continue
+        if probe.get("pme_lookup"):
+            try:
+                commitment_id, cursor = scan_pme_exposure(contracts, probe, responses_dir)
+            except ValueError as error:
+                failed_probes.append(f"{probe_id}: {error}")
+                continue
+            if cursor is not None:
+                failed_probes.append(f"{probe_id}: incomplete; follow next_cursor")
+            elif commitment_id is None:
+                fixture_not_ready = True
+            continue
         response_path = responses_dir / f"{probe_id}.json"
         if not response_path.is_file():
+            if fixture_not_ready and probe.get("args", {}).get("domain") == "private-markets-pme":
+                continue
+            if fixture_not_ready and probe["tool"] == "run_strategy_lab_private_markets_pme":
+                continue
             failed_probes.append(f"{probe_id}: missing probe response")
             continue
-        ok, message = _validate_probe_response(contracts, probe, load(response_path))
+        ok, message = _validate_probe_response(contracts, probe, load(response_path), responses_dir)
         if not ok:
             failed_probes.append(message)
     if failed_probes:
@@ -735,6 +863,9 @@ def validate_mode(argv):
             + "; ".join(failed_probes)
         )
         return 1
+    if fixture_not_ready:
+        print(f"NOT RUN mode: {skill}.{mode}: no exposure returned pme_ready: true")
+        return 2
     print(
         f"PASS mode {skill}.{mode} "
         f"({len(requirement['required_tools'])} required tools, "
@@ -744,13 +875,13 @@ def validate_mode(argv):
 
 
 def main():
-    if len(sys.argv) > 1 and sys.argv[1] == "--resolve-args":
+    if len(sys.argv) > 1 and sys.argv[1] in {"--resolve-args", "--next-page"}:
         raise SystemExit(resolve_args(sys.argv))
     if len(sys.argv) > 1 and sys.argv[1] == "--validate-connector":
         raise SystemExit(validate_connector(sys.argv))
     if len(sys.argv) > 1 and sys.argv[1] == "--validate-mode":
         raise SystemExit(validate_mode(sys.argv))
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 6) or (len(sys.argv) == 6 and sys.argv[4] != "--responses-dir"):
         raise SystemExit(__doc__)
     import pathlib
     contracts_path = pathlib.Path(sys.argv[1])
@@ -763,7 +894,8 @@ def main():
     probe = probe_by_id(c, pid)
     if not probe:
         raise SystemExit(f"unknown probe {pid}")
-    ok, message = _validate_probe_response(c, probe, resp)
+    responses_dir = pathlib.Path(sys.argv[5]) if len(sys.argv) == 6 else pathlib.Path(sys.argv[3]).parent
+    ok, message = _validate_probe_response(c, probe, resp, responses_dir)
     print(message)
     if not ok:
         sys.exit(1)

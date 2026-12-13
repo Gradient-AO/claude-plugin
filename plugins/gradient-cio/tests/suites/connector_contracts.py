@@ -24,6 +24,21 @@ from suites.harness import (
 HEALTH_MANIFEST_BUILDER = (
     SETUP_SKILL.parent / "scripts" / "build_health_manifest.py"
 )
+PROBE_ENVELOPE = {
+    "provenance": {
+        "as_of": "2026-09-30",
+        "source_as_of": "2026-09-30",
+        "freshness": {"status": "current"},
+    },
+    "validation": {"status": "passed"},
+}
+
+
+def setup_probe_cli(*args):
+    return subprocess.run(
+        [sys.executable, str(CONTRACT_CHECKER), *map(str, args)],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    )
 
 
 def check_setup_organization_selection():
@@ -152,6 +167,10 @@ def health_manifest_contract():
         "health manifest calls each safe tool at most once",
     )
     check(
+        "run_strategy_lab_private_markets_pme" not in called_tools,
+        "the one-call health manifest excludes optional PME fixture chains",
+    )
+    check(
         not mutation_tools.intersection(called_tools)
         and {
             "commit_portfolio_import",
@@ -164,6 +183,7 @@ def health_manifest_contract():
 
 def contract_manifest():
     check_setup_organization_selection()
+    check_pme_fixture_resolution()
     """Validate the active connector manifest and setup guidance."""
     contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
     probes = contracts["probes"]
@@ -193,7 +213,7 @@ def contract_manifest():
         == {
             "standard": 3,
             "full": 33,
-            "optional": 4,
+            "optional": 5,
             "construction-private-markets": 1,
             "portfolio-import-governed": 11,
         },
@@ -209,10 +229,10 @@ def contract_manifest():
     check(
         "37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48"
         in normalized_setup_guidance
-        and "optional PME diagnostics adds four calls"
+        and "a paginated fixture lookup and up to four builder/compute calls"
         in normalized_setup_guidance
         and "`full`: 33 additional Core reads" in normalized_contract_guidance
-        and "`optional`: 4 private-markets PME diagnostics"
+        and "`optional`: 5 private-markets PME probes"
         in normalized_contract_guidance,
         "setup probe counts are derived from the active contract manifest",
     )
@@ -387,7 +407,7 @@ def contract_manifest():
         and pme_mode.get("required_probe_ids")
         == [
             "sample_portfolio",
-            "portfolio_exposure",
+            "strategy_pme_exposure",
             "strategy_benchmarks",
             "strategy_pme_builder",
             "strategy_pme",
@@ -623,6 +643,7 @@ def contract_manifest():
     )
 
     pme_probe_ids = {
+        "strategy_pme_exposure",
         "strategy_pme_builder",
         "strategy_pme",
         "strategy_pme_sensitivity_builder",
@@ -685,6 +706,133 @@ def contract_manifest():
         and ex_ante.get("equals", {}).get("residual.within_tolerance") is True,
         "portfolio attribution probes retain governed available-result checks",
     )
+
+
+def check_pme_fixture_resolution():
+    lookup = "strategy_pme_exposure"
+    first_builder = "strategy_pme_builder"
+    second_builder = "strategy_pme_sensitivity_builder"
+    portfolio_id = "11111111-1111-4111-8111-111111111111"
+    not_ready = {"commitment_id": "22222222-2222-4222-8222-222222222222", "pme_ready": False}
+    ready = {"commitment_id": "33333333-3333-4333-8333-333333333333", "pme_ready": True}
+    later_ready = {"commitment_id": "44444444-4444-4444-8444-444444444444", "pme_ready": True}
+    empty_filters = dict.fromkeys(("asset_classification", "allocation_id", "manager_id", "fund_id"))
+
+    def exposure(rows, cursor=None):
+        return {
+            **PROBE_ENVELOPE, "portfolio": {"portfolio_id": portfolio_id},
+            "filters": empty_filters, "exposures": rows,
+            "has_more": cursor is not None, "next_cursor": cursor,
+        }
+
+    with tempfile.TemporaryDirectory() as name:
+        directory = pathlib.Path(name)
+
+        def save(probe, response):
+            path = directory / f"{probe}.json"
+            path.write_text(json.dumps(response), encoding="utf-8")
+            return path
+
+        def args(probe, command="--resolve-args"):
+            return setup_probe_cli(command, CONTRACTS, probe, directory)
+
+        def validate(probe, response):
+            return setup_probe_cli(CONTRACTS, probe, save(probe, response))
+
+        save("orgs", {"organizations": [{"id": "org_example"}]})
+        save("sample_portfolio", {"portfolios": [{"portfolio_id": portfolio_id}]})
+        lookup_args = args(lookup)
+        check(
+            lookup_args.returncode == 0 and json.loads(lookup_args.stdout) == {
+                "organization_id": "org_example", "portfolio_id": portfolio_id, "limit": 25,
+            },
+            "PME fixture uses a separate unfiltered exposure request for the selected portfolio",
+        )
+        save(lookup, exposure([not_ready], "next-page"))
+        continuation = args(lookup, "--next-page")
+        incomplete = args(first_builder)
+        check(
+            continuation.returncode == 0
+            and json.loads(continuation.stdout) == {
+                **json.loads(lookup_args.stdout), "cursor": "next-page",
+            }
+            and incomplete.returncode == 1 and "incomplete" in incomplete.stdout,
+            "PME fixture follows the server cursor and cannot skip an incomplete scan",
+        )
+        save(f"{lookup}.2", exposure([ready, later_ready]))
+        for builder in (first_builder, second_builder):
+            resolved = args(builder)
+            parameters = json.loads(resolved.stdout) if resolved.returncode == 0 else {}
+            check(
+                parameters.get("portfolio_id") == portfolio_id
+                and parameters.get("commitment_id") == ready["commitment_id"]
+                and parameters.get("organization_id") == "org_example"
+                and parameters.get("domain") == "private-markets-pme",
+                f"{builder} uses the first eligible commitment from a later page",
+            )
+            response = {
+                **PROBE_ENVELOPE, "status": "available", "domain": "private-markets-pme",
+                "coverage": {"status": "available", "missing_reasons": []},
+                "unavailable_reason": None, "strategy_lab_session": {"id": "session"},
+                "source_provenance": {
+                    "builder": "server", "sources": ["cash_flows"],
+                    **{key: parameters.get(key) for key in ("portfolio_id", "commitment_id", "benchmark_id")},
+                },
+            }
+            check(validate(builder, response).returncode == 0, f"{builder} validates resolved provenance")
+            legacy = dict(response)
+            legacy["provenance"] = {**legacy["provenance"], **legacy.pop("source_provenance")}
+            check(validate(builder, legacy).returncode == 0, f"{builder} recognizes legacy builder provenance")
+            for key in ("portfolio_id", "commitment_id", "benchmark_id"):
+                wrong = {
+                    **response, "provenance": legacy["provenance"],
+                    "source_provenance": {**response["source_provenance"], key: "wrong"},
+                }
+                failed = validate(builder, wrong)
+                check(
+                    failed.returncode == 1 and f"source_provenance.{key} expected" in failed.stdout,
+                    f"{builder} rejects mismatched {key} even with a matching legacy value",
+                )
+            unavailable = validate(builder, {
+                **response, "status": "unavailable", "strategy_lab_session": None,
+                "unavailable_reason": "no benchmark overlap", "error_code": "no_overlap",
+                "request_id": "req-example",
+            })
+            compute = "strategy_pme" if builder == first_builder else "strategy_pme_sensitivity"
+            blocked = args(compute)
+            check(
+                unavailable.returncode == 1 and "no_overlap" in unavailable.stdout
+                and "req-example" in unavailable.stdout
+                and blocked.returncode == 1 and "no benchmark overlap" in blocked.stdout,
+                f"{builder} unavailability is a failure and blocks compute",
+            )
+        for builder in (first_builder, second_builder):
+            (directory / f"{builder}.json").unlink()
+        save(f"{lookup}.2", exposure([]))
+        exhausted = args(first_builder)
+        check(
+            exhausted.returncode == 2 and "NOT RUN" in exhausted.stdout
+            and all(args(probe).returncode == 2 for probe in (
+                second_builder, "strategy_pme", "strategy_pme_sensitivity",
+            )),
+            "exhausting valid pages without an eligible commitment is not run for both PME pairs",
+        )
+        save(f"{lookup}.2", {"error": {
+            "code": "exposure_unavailable", "http_status": 503, "request_id": "req-page",
+        }})
+        failed_page = args(first_builder)
+        check(
+            failed_page.returncode == 1 and all(
+                value in failed_page.stdout for value in ("exposure_unavailable", "503", "req-page")
+            ),
+            "tool errors on later pages remain failures and retain diagnostics",
+        )
+        save(f"{lookup}.2", exposure([later_ready], "next-page"))
+        broken_cursor = args(first_builder)
+        check(
+            broken_cursor.returncode == 1 and "repeated a pagination cursor" in broken_cursor.stdout,
+            "a repeated cursor is a failure even if that page claims an eligible commitment",
+        )
 
 
 def contract_checker_static_edges():

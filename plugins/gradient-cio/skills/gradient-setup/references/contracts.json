@@ -291,7 +291,7 @@
         ],
         "required_probe_ids": [
           "sample_portfolio",
-          "portfolio_exposure",
+          "strategy_pme_exposure",
           "strategy_benchmarks",
           "strategy_pme_builder",
           "strategy_pme"
@@ -1574,13 +1574,46 @@
       }
     },
     {
+      "id": "strategy_pme_exposure",
+      "set": "optional",
+      "tool": "get_portfolio_exposure",
+      "depends_on": [
+        "orgs",
+        "sample_portfolio"
+      ],
+      "args": {
+        "organization_id": "<orgs:selected_organization.id>",
+        "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
+        "limit": 25
+      },
+      "pme_lookup": true,
+      "required": [
+        "portfolio.portfolio_id",
+        "exposures",
+        "has_more",
+        "next_cursor"
+      ],
+      "equals": {
+        "filters.asset_classification": null,
+        "filters.allocation_id": null,
+        "filters.manager_id": null,
+        "filters.fund_id": null
+      }
+    },
+    {
       "id": "strategy_pme_builder",
       "set": "optional",
       "tool": "build_strategy_lab_session",
+      "depends_on": [
+        "orgs",
+        "sample_portfolio",
+        "strategy_pme_exposure"
+      ],
       "args": {
         "domain": "private-markets-pme",
-        "portfolio_id": "10000000-0000-4000-8000-000000000001",
-        "commitment_id": "60000000-0000-4000-8000-000000000001",
+        "organization_id": "<orgs:selected_organization.id>",
+        "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
+        "commitment_id": "<strategy_pme_exposure:selected_commitment_id>",
         "benchmark_id": "b0000000-0000-0000-0000-000000000001"
       },
       "required": [
@@ -1590,11 +1623,11 @@
         "coverage.status",
         "coverage.missing_reasons",
         "unavailable_reason",
-        "provenance.builder",
-        "provenance.portfolio_id",
-        "provenance.commitment_id",
-        "provenance.benchmark_id",
-        "provenance.sources"
+        "source_provenance.builder",
+        "source_provenance.portfolio_id",
+        "source_provenance.commitment_id",
+        "source_provenance.benchmark_id",
+        "source_provenance.sources"
       ],
       "non_null": [
         "strategy_lab_session"
@@ -1602,10 +1635,12 @@
       "equals": {
         "status": "available",
         "domain": "private-markets-pme",
-        "provenance.builder": "server",
-        "provenance.portfolio_id": "10000000-0000-4000-8000-000000000001",
-        "provenance.commitment_id": "60000000-0000-4000-8000-000000000001",
-        "provenance.benchmark_id": "b0000000-0000-0000-0000-000000000001"
+        "source_provenance.builder": "server"
+      },
+      "equals_args": {
+        "source_provenance.portfolio_id": "portfolio_id",
+        "source_provenance.commitment_id": "commitment_id",
+        "source_provenance.benchmark_id": "benchmark_id"
       }
     },
     {
@@ -1670,10 +1705,16 @@
       "id": "strategy_pme_sensitivity_builder",
       "set": "optional",
       "tool": "build_strategy_lab_session",
+      "depends_on": [
+        "orgs",
+        "sample_portfolio",
+        "strategy_pme_exposure"
+      ],
       "args": {
         "domain": "private-markets-pme",
-        "portfolio_id": "10000000-0000-4000-8000-000000000001",
-        "commitment_id": "60000000-0000-4000-8000-000000000001",
+        "organization_id": "<orgs:selected_organization.id>",
+        "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
+        "commitment_id": "<strategy_pme_exposure:selected_commitment_id>",
         "benchmark_id": "b0000000-0000-0000-0000-000000000002"
       },
       "required": [
@@ -1683,11 +1724,11 @@
         "coverage.status",
         "coverage.missing_reasons",
         "unavailable_reason",
-        "provenance.builder",
-        "provenance.portfolio_id",
-        "provenance.commitment_id",
-        "provenance.benchmark_id",
-        "provenance.sources"
+        "source_provenance.builder",
+        "source_provenance.portfolio_id",
+        "source_provenance.commitment_id",
+        "source_provenance.benchmark_id",
+        "source_provenance.sources"
       ],
       "non_null": [
         "strategy_lab_session"
@@ -1695,10 +1736,12 @@
       "equals": {
         "status": "available",
         "domain": "private-markets-pme",
-        "provenance.builder": "server",
-        "provenance.portfolio_id": "10000000-0000-4000-8000-000000000001",
-        "provenance.commitment_id": "60000000-0000-4000-8000-000000000001",
-        "provenance.benchmark_id": "b0000000-0000-0000-0000-000000000002"
+        "source_provenance.builder": "server"
+      },
+      "equals_args": {
+        "source_provenance.portfolio_id": "portfolio_id",
+        "source_provenance.commitment_id": "commitment_id",
+        "source_provenance.benchmark_id": "benchmark_id"
       }
     },
     {

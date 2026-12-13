@@ -81,7 +81,7 @@ report them as separate modules; never use the canonical illustrative portfolio 
 4. Report status from `references/skill-requirements.md`; omit dates and do not invoke Blocked or Paused workflows. Manager evaluation requires live-series discovery; known-ID analytics do not suffice. It is a product—not connection, OAuth, or setup—limitation.
 ## 3. Contract self-test
 Run `references/contract-checks.md`: **standard** for quick Core readiness, **full read** for self-tests and plugin updates.
-The default matrix is 37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48 with import probes. Running the optional PME diagnostics adds four calls. For automation see `references/health-check.md`.
+The default matrix is 37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48 with import probes. The optional PME diagnostics add a paginated fixture lookup and up to four builder/compute calls. For automation see `references/health-check.md`.
 The 11 optional **portfolio-import-governed** probes require an authorized source, one provider/account, and one
 existing destination. Follow the detailed import contract in `references/contract-checks.md`. Readiness stops after
 preview and session/history reads; never commit or roll back as part of setup.
