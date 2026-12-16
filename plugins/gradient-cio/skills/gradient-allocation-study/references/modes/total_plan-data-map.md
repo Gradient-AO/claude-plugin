@@ -19,6 +19,10 @@ Do not blend user and CMA-implied expected returns. Show each sleeve's values
 side by side only when both use policy targets, include the signed gap in bp,
 and explain the largest cited differences in one sentence.
 
+For any `get_portfolio_historical_returns` standard-period context, use the
+shared Historical standard periods projection. Show figures only for
+`coverage_status: available` rows; retain other period labels and missing reasons.
+
 Compute **Mapped by fallback** only as the sum of returned exposure weights
 whose mapping method is `asset_classification_fallback`, divided by the
 returned covered-weight denominator. Preserve the numerator, denominator, and

@@ -19,6 +19,8 @@ metadata:
 
 Before using any expected return, excess return, or Sharpe ratio, read `references/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
 
+For every historical attribution response, apply the **Portfolio return reconciliation gate** in `${CLAUDE_PLUGIN_ROOT}/shared/contracts/portfolio-attribution.md` before using its effects in the memo or presentation.
+
 
 Use when a portfolio, allocation, rebalance, manager, commitment, or policy
 review must end in a recommendation and requested vote. For periodic
@@ -57,6 +59,11 @@ server-built session as described in `shared/module-scope.md`. If unavailable,
 omit the supplement and mark the memo Partial; do not fail the memo.
 Preserve illustrative labels, typed failures, validation, coverage, methods,
 formula versions, bases, currency, periods, and missing reasons.
+Before using `standard_periods`, run the Historical standard periods projection
+in `${CLAUDE_PLUGIN_ROOT}/shared/contracts/mcp-evidence-and-analytics.md`. Show
+figures only from `coverage_status: available` rows; retain each other period
+as `Not available — <missing_reason>` in §5.1 and wherever it is discussed.
+Put `standard_periods_by_source` in the input `meta.json` before composing.
 
 Call `check_portfolio_policy` for governed allocation, objective, risk,
 liquidity, and concentration. Prefer `get_portfolio_attribution` for realized

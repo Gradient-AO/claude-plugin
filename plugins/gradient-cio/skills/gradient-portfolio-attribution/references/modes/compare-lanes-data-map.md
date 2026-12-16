@@ -22,6 +22,9 @@ The planned tools are callable only when their exact capability entry is availab
 | Simulated | `simulate_portfolio_attribution` | Scenario ID, simulation method, lane identifiers, effects and uncertainty |
 
 For `get_portfolio_historical_returns`, project explicit `fields`, use `limit: 100`, preserve `no_subject_returns` and `not_yet_funded`, and disclose partial calendar years 2016 and 2026.
+Apply the shared Historical standard periods projection to any `standard_periods`
+return context. Use figures only from `coverage_status: available` rows; retain
+the other periods and their missing reasons without figures.
 
 ### Benchmark and excess boundary
 
@@ -51,7 +54,7 @@ No local subtraction, sign-count aggregation such as “2 of 5”, ratio, overla
 
 - Executive: one-line **Comparison verdict** plus **Realized summary effects** and **Expected summary effects** waterfalls from the returned summary fields when their summary flags are true.
 - Historical: **Historical effects by segment** maps `segments[].allocation_effect`, `selection_effect` and `interaction_effect`; **Historical portfolio and benchmark average weights** maps the two returned average-weight fields.
-- Historical lines: **Cumulative linked effects** maps `periods[].cumulative_linked_{allocation,selection,interaction,total}_effect`; **Cumulative Alternatives selection** filters returned segment rows by returned `allocation_name` and maps `cumulative_linked_selection_effect`. These are never locally accumulated. The default `get_portfolio_attribution` response omits the cumulative fields, so request them with a second call using the same arguments plus `sections: [periods]` and `fields: [periods, period, coverage]`.
+- Historical lines: **Cumulative linked effects** maps `periods[].cumulative_linked_{allocation,selection,interaction,total}_effect`; **Cumulative Alternatives selection** filters returned segment rows by returned `allocation_name` and maps `cumulative_linked_selection_effect`. These are never locally accumulated. The default `get_portfolio_attribution` response omits the cumulative fields, so request them with a second call using the same arguments plus `sections: [periods, diagnostics]` and `fields: [periods, period, coverage, diagnostics]`. Validate this response's own portfolio-side reconciliation before using the lines.
 - Optional historical context: **Returned cumulative growth context** maps only returned `cumulative_growth` rows and is present only when its evidence flag is true.
 - Ex ante: **Expected effects by segment** maps the matching three returned effect fields; **Expected portfolio and benchmark returns** maps the two returned expected-return fields; **Ex ante assumptions** maps the two returned assumption identity fields.
 - Comparison: **Returned cross-lane effect matrix** is required for two or more compatible lanes, including fallback; **Returned effects side by side** juxtaposes realized and expected summary fields without subtraction.

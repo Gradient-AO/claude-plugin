@@ -1,0 +1,14 @@
+{
+  "tool": "get_macro_signals",
+  "first_page": {
+    "view": "grip_index",
+    "envelope": "compact",
+    "lookback_days": 400
+  },
+  "next_page_example": {
+    "view": "grip_index",
+    "envelope": "compact",
+    "lookback_days": 400,
+    "history_cursor": "history:30"
+  }
+}

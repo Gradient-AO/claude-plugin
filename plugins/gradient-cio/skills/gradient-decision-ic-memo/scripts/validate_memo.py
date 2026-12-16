@@ -28,6 +28,7 @@ SKILL_ROOT = SCRIPT_ROOT.parent
 sys.path.insert(0, str(SCRIPT_ROOT))
 
 from report_vocab import IC_POLICY_STATUSES, IC_RISK_RATINGS  # noqa: E402
+from validate_attribution_evidence import report_cli_args  # noqa: E402
 
 REQUIRED = [
     r"^# Investment Committee Memo — .+",
@@ -239,7 +240,7 @@ def main(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("usage: validate_memo.py <memo.md>")
-        sys.exit(2)
-    main(sys.argv[1])
+    report, status = report_cli_args(sys.argv)
+    if report is None:
+        sys.exit(status)
+    main(report)

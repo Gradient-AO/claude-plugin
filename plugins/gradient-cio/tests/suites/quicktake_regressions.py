@@ -55,6 +55,44 @@ def _check_png(path: pathlib.Path, expected_size: tuple[int, int], label: str) -
         )
 
 
+def _spotlight_path_regressions() -> None:
+    fixture = ROOT / "skills/gradient-tactical-dashboard/examples/rr_2026-10-21.json"
+    with tempfile.TemporaryDirectory(prefix="gradient-spotlight-paths-") as directory:
+        output = pathlib.Path(directory) / "render"
+        for case, message, chart in (
+            ("compact", "calendar-day gap", "one_year"),
+            ("missing-high", "does not contain its reported high", "one_year"),
+            ("compact-three-month", "selected.three_month_path has a", "three_month"),
+        ):
+            payload = json.loads(fixture.read_text(encoding="utf-8"))
+            selected = payload["selected"]
+            if case == "compact":
+                # Match the connector's default compact sampling, including its endpoint.
+                path = selected["one_year_path"]
+                step = (len(path) - 1) // (52 - 1)
+                selected["one_year_path"] = path[:-1:step][:51] + path[-1:]
+            elif case == "missing-high":
+                high_date = selected["one_year_range"]["high_date"]
+                selected["one_year_path"] = [
+                    point for point in selected["one_year_path"] if point["date"] != high_date
+                ]
+            else:
+                path = selected["three_month_path"]
+                step = (len(path) - 1) // (21 - 1)
+                selected["three_month_path"] = path[:-1:step][:20] + path[-1:]
+            input_path = output.parent / f"{case}.json"
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            result = _run("gradient-signal-spotlight", [
+                "scripts/render_spotlight.py", "--input", str(input_path),
+                "--chart", chart, "--allow-stale", "--out", str(output),
+                "--headline", "Relative returns diverge", "--explain", "A test of path coverage.",
+            ])
+            check(
+                result.returncode != 0 and message in result.stderr and not output.exists(),
+                f"Signal Spotlight rejects {case} evidence before rendering",
+            )
+
+
 def quicktake_regressions() -> None:
     print("Quick Take checks")
     lens = _facts(
@@ -92,9 +130,12 @@ def quicktake_regressions() -> None:
     check(
         spotlight.get("pair_id") == "china_vs_india"
         and spotlight.get("move_pct") == -9.17
-        and spotlight.get("percentile_abs") == 98,
-        "Signal Spotlight preserves pair, move and percentile",
+        and spotlight.get("percentile_abs") == 98
+        and spotlight.get("one_year_range", {}).get("high_pct") == 13.97
+        and spotlight.get("one_year_range", {}).get("low_pct") == -34.17,
+        "Signal Spotlight accepts the full path and preserves its reported move and extrema",
     )
+    _spotlight_path_regressions()
 
     risk = _facts(
         "gradient-risk-pulse",

@@ -27,6 +27,7 @@ from report_constants import (  # noqa: E402
     SHA256_DIGEST_PATTERN,
     collect_strings,
 )
+from standard_periods import validate_standard_period_evidence  # noqa: E402
 
 
 JsonValue: TypeAlias = (
@@ -1381,6 +1382,7 @@ def validate_report(document: JsonValue, spec: ReportSpec) -> list[str]:
     if meta is None:
         errors.append("Missing meta object")
         meta = {}
+    errors.extend(validate_standard_period_evidence(meta))
     for field_name in spec.required_meta_fields:
         if not meta.get(field_name):
             errors.append(f"Missing meta.{field_name}")

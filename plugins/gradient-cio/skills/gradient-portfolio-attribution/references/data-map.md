@@ -12,7 +12,7 @@ every call and record one source row per response.
 | Cohort | `get_portfolio_structure`, `view: allocation_tree`, `max_depth: 3`, `node_limit: 100` | Allocation IDs, names, parent IDs, depth, target and actual weights, policy benchmark context, portfolio purpose/model version/change dates, canonical factor mappings/proxy flags, and coverage |
 | Return context | `get_portfolio_historical_returns`, requested period end and `limit: 100`; request `standard_periods`, `calendar_years` and `benchmark_relative` with `fields: [portfolio, policy_benchmark, filters, coverage, display, standard_periods, calendar_years, benchmark_relative]` first, then separate projected calls for `points` plus `cumulative_growth`, and `rolling` plus `drawdown_series`; every projection retains `portfolio`, `policy_benchmark`, `filters`, `coverage` and `display`; disclose the returned count if the 100-row response is unexpectedly truncated | Returned values, units, period labels, coverage and benchmark identity |
 | Historical attribution | `get_portfolio_attribution`, selected `portfolio_id`, `benchmark_role`, `parent_allocation_id`, month-end start/end, `sections: [summary, segments, periods, diagnostics, active_risk]` | Method, period, basis, currency, coverage, summary, residual, segment and monthly linked effects, diagnostics and active-risk attribution |
-| Cumulative linked effects | Rerun `get_portfolio_attribution` with the same arguments, `sections: [periods]` and `fields: [periods, period, coverage]`. The default response omits the `cumulative_linked_*` fields from `periods[]`; an explicit `fields` projection returns the full period rows | `periods[].cumulative_linked_{allocation,selection,interaction,total}_effect` and `periods[].segments[].cumulative_linked_*_effect` |
+| Cumulative linked effects | Rerun `get_portfolio_attribution` with the same arguments, `sections: [periods, diagnostics]` and `fields: [periods, period, coverage, diagnostics]`. The default response omits the `cumulative_linked_*` fields from `periods[]`; an explicit `fields` projection returns the full period rows | `periods[].cumulative_linked_{allocation,selection,interaction,total}_effect` and `periods[].segments[].cumulative_linked_*_effect` |
 | Largest-detractor drill-down | Rerun `get_portfolio_attribution` with the same role/window and `parent_allocation_id` set to the largest root detractor's returned allocation ID | Sub-allocation effects inside the detractor; preserve typed unavailable when it has no child cohort |
 | Ex ante attribution | `get_portfolio_ex_ante_attribution`, same `portfolio_id`, `benchmark_role`, `parent_allocation_id`, all sections | Method and formula version, horizon, basis, currency, assumptions, coverage, summary, residual, segment inputs/effects and diagnostics |
 | Manager resolution | Resolve the largest root detractor's exact allocation ID from `get_portfolio_structure`, then call `get_portfolio_exposure` with that `allocation_id` and `limit: 100` | Directly assigned held commitments plus fund and firm IDs in that allocation; use complete filtered totals/coverage and do not infer IDs from names |
@@ -23,7 +23,10 @@ does not already provide the display name. When called, retain benchmark
 market-data versus simulated/derived origin, derivation, validation, currency
 exposures, license tier, response-semantics v2 field metadata and disclosures.
 
-If return coverage is `partial`, state the coverage gap in the report. Name
+Apply the shared Historical standard periods projection to `standard_periods`.
+Do not use figures unless the exact row has `coverage_status: available`;
+preserve other period labels and missing reasons. If return coverage is
+`partial`, state the coverage gap in the report. Name
 `not_yet_funded` commitments as having no funded return history and identify
 returned partial 2016 and 2026 calendar years from `month_count`, `partial`,
 `coverage_status`, and `missing_reason`; never present them as full-year returns. If a
@@ -88,6 +91,11 @@ the attribution-summary excess with historical-return policy-benchmark excess.
 When the absolute benchmark reconciliation gap exceeds 25 bp, add a visible
 note showing both values as `linked segment composite` and `policy benchmark
 entity`.
+
+The portfolio-side gap is a separate publishing gate. Run the shared **Portfolio
+return reconciliation gate** even if only historical attribution appears. When
+it blocks, use the two sourced portfolio returns as a reconciliation finding,
+not as an attribution result.
 
 Each attribution call builds its linked segment benchmark composite from that
 call's sibling cohort. The root call and a depth-1 drill-down therefore may

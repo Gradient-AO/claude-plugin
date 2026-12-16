@@ -2,19 +2,31 @@ name: validate
 on:
   push: { branches: [main] }
   pull_request:
+permissions:
+  contents: read
 jobs:
+  fast:
+    name: Plugin fast checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: Check manifests, shared files, skill catalog and tool references
+        run: python plugins/gradient-cio/tools/quick_checks.py --skip-claude-validate
+      - name: Check standalone skill packaging
+        run: python plugins/gradient-cio/tools/check_skill_packaging.py
+
   test:
+    needs: fast
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
-      - name: Quick checks (same as the pre-push hook)
+      - name: Validate with the Claude CLI
         run: python plugins/gradient-cio/tools/quick_checks.py
-      - name: Check Quick Take shared kit
-        run: python plugins/gradient-cio/tools/sync_quicktake_shared.py --check
-      - name: Check standalone skill packaging
-        run: python plugins/gradient-cio/tools/check_skill_packaging.py
       - name: Install system renderers
         run: |
           sudo apt-get update

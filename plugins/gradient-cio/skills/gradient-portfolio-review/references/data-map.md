@@ -68,8 +68,11 @@ one-line cited explanation.
 
 If an allocation limit equals either the observed current actual weight or the
 policy target, emit `limit basis unverified`, not Breach. When
-`diagnostics.entity_return_reconciliation` exceeds 25 bp, show the historical
-policy benchmark entity and attribution linked segment composite separately.
+the returned benchmark-side reconciliation gap exceeds 25 bp, show the
+historical policy benchmark entity and attribution linked segment composite
+separately. Apply the shared **Portfolio return reconciliation gate** to the
+portfolio-side gap before using any effects. Keep independently sourced
+historical returns even when the attribution lane is blocked.
 
 ### Strategy Lab supplement
 
@@ -93,7 +96,11 @@ If a user explicitly requests saved-portfolio simulated attribution, report
 
 ## Returns availability
 
-1. `get_portfolio_historical_returns` with the summary sections → use as returned.
+1. `get_portfolio_historical_returns` with the summary sections → use as
+   returned, except that `standard_periods` must pass the shared Historical
+   standard periods projection. Show figures only for rows with
+   `coverage_status: available`; for all others keep the label and
+   `Not available — <missing_reason>`.
 2. If coverage is `partial`, state the gap in the report. Name `not_yet_funded` commitments as having no
    funded return history, and identify returned partial 2016 and 2026 calendar years from their `month_count`,
    `partial`, `coverage_status`, and `missing_reason`; never present either as a full-year return.
@@ -112,9 +119,10 @@ mostly proxies). Without one, report absolute returns only and say "No benchmark
 
 1. Performance uses `cumulative_growth`, `calendar_years` and rolling 36M
    results exactly as returned. If calendar-year benchmark values are
-   unavailable, use `standard_periods` 3M, YTD, 1Y, 3Y, 5Y and ITD excess and
-   title the visual **Standard-period excess returns**. If benchmark growth is
-   unavailable, plot only the portfolio series and add
+   unavailable, use excess only for covered `standard_periods` 3M, YTD, 1Y,
+   3Y, 5Y and ITD rows and title the visual **Standard-period excess returns**.
+   Omit unavailable marks and list the missing reasons beside the visual.
+   If benchmark growth is unavailable, plot only the portfolio series and add
    `Not available — benchmark series not returned`.
 2. Risk uses `drawdown_series` for portfolio and policy benchmark and rolling
    36M volatility with the governed risk limit as a reference. The executive

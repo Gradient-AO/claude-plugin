@@ -20,6 +20,8 @@ metadata:
 
 Before using any expected return, excess return, or Sharpe ratio, read `references/contracts/expected-return-sources.md` and apply its return-source, weight-basis, comparison, and risk-free-rate labels.
 
+For every historical attribution response, apply the **Portfolio return reconciliation gate** in `${CLAUDE_PLUGIN_ROOT}/shared/contracts/portfolio-attribution.md` before drafting or rendering the review.
+
 Use for periodic total-portfolio monitoring without a requested trade, vote, or
 recommendation. Default to a 6–8 page brief; use the 15–20 page comprehensive
 mode for full, detailed, deep-dive, or board-book requests. Base name:
@@ -86,6 +88,11 @@ fixed-income aggregates, attribution, liquidity, and forward-assumption bases
 without local recomputation. Read `${CLAUDE_PLUGIN_ROOT}/shared/writing-standards.md` and
 `references/analysis-examples.md` only before drafting analysis.
 
+In both modes, run the shared Historical standard periods projection before
+using `standard_periods`. Use figures only from rows with
+`coverage_status: available`; keep other periods as `Not available —
+<missing_reason>`. Apply this equally to executive tiles and performance charts.
+
 Title `check_portfolio_policy.return_objective` **Return objective on user
 assumptions** and label it `return_source=user`,
 `weight_basis=policy_targets`. Add a separate CMA-basis line from
@@ -100,7 +107,8 @@ the same period, show both as **policy benchmark entity** and **linked segment
 composite**. Never select one silently.
 
 Signal: breach for any policy Breach; otherwise watch for policy Watch or
-underperformance over both 1Y and 3Y; otherwise satisfactory; insufficient
+underperformance evidenced over both 1Y and 3Y (never infer it from an
+unavailable period); otherwise satisfactory; insufficient
 when returns and allocation are unavailable. Preserve policy `not_assessed`.
 The level sets colour only: write `signal.label` as a plain sentence naming the
 finding ("One asset class near its policy limit"), never "1 on watch".

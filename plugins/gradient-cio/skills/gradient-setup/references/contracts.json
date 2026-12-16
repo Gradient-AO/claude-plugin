@@ -291,7 +291,7 @@
         ],
         "required_probe_ids": [
           "sample_portfolio",
-          "portfolio_exposure",
+          "strategy_pme_exposure",
           "strategy_benchmarks",
           "strategy_pme_builder",
           "strategy_pme"
@@ -587,7 +587,7 @@
       "args": {
         "view": "grip_index",
         "envelope": "compact",
-        "lookbackDays": 60
+        "lookback_days": 60
       },
       "required": [
         "as_of_date",
@@ -962,9 +962,11 @@
       "set": "full",
       "tool": "check_portfolio_policy",
       "depends_on": [
+        "orgs",
         "sample_portfolio"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>"
       },
       "required": [
@@ -1078,6 +1080,7 @@
         "coverage.status",
         "coverage.missing_reasons",
         "coverage.selected_point_count",
+        "coverage.selected_end_date",
         "coverage.sections.standard_periods.status",
         "coverage.sections.risk_metrics.status",
         "coverage.sections.benchmark_relative.status",
@@ -1118,6 +1121,9 @@
         "benchmark_relative.next_cursor",
         "benchmark_relative.total_count",
         "benchmark_relative.sort_order"
+      ],
+      "non_null": [
+        "coverage.selected_end_date"
       ],
       "equals": {
         "portfolio.record_kind": "example",
@@ -1272,14 +1278,17 @@
       "set": "full",
       "tool": "get_portfolio_attribution",
       "depends_on": [
-        "sample_portfolio"
+        "orgs",
+        "sample_portfolio",
+        "portfolio_returns_summary"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "benchmark_role": "policy",
         "parent_allocation_id": "root",
-        "start_date": "2025-09-30",
-        "end_date": "2026-09-30",
+        "end_date": "<portfolio_returns_summary:coverage.selected_end_date>",
+        "trailing_months": 12,
         "sections": [
           "summary",
           "segments",
@@ -1309,8 +1318,14 @@
         "method.model": "brinson_fachler",
         "method.interaction": "reported_separately",
         "method.linking": "symmetric_carino",
+        "period.required_period_count": 12,
+        "period.observed_period_count": 12,
         "basis.effect_unit": "decimal_fraction",
         "residual.within_tolerance": true
+      },
+      "equals_args": {
+        "period.requested_end_date": "end_date",
+        "period.observed_end_date": "end_date"
       }
     },
     {
@@ -1318,18 +1333,22 @@
       "set": "full",
       "tool": "get_portfolio_attribution",
       "depends_on": [
-        "sample_portfolio"
+        "orgs",
+        "sample_portfolio",
+        "portfolio_returns_summary"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "benchmark_role": "policy",
         "parent_allocation_id": "root",
-        "start_date": "2025-09-30",
-        "end_date": "2026-09-30",
+        "end_date": "<portfolio_returns_summary:coverage.selected_end_date>",
+        "trailing_months": 12,
         "sections": [
           "periods"
         ],
         "fields": [
+          "portfolio",
           "periods",
           "period",
           "coverage"
@@ -1346,7 +1365,15 @@
         "periods[0].cumulative_linked_total_effect"
       ],
       "equals": {
-        "coverage.status": "available"
+        "portfolio.record_kind": "example",
+        "coverage.status": "available",
+        "period.required_period_count": 12,
+        "period.observed_period_count": 12
+      },
+      "equals_args": {
+        "period.requested_end_date": "end_date",
+        "period.observed_end_date": "end_date",
+        "periods[11].period_date": "end_date"
       }
     },
     {
@@ -1354,9 +1381,11 @@
       "set": "full",
       "tool": "get_portfolio_ex_ante_attribution",
       "depends_on": [
+        "orgs",
         "sample_portfolio"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "benchmark_role": "policy",
         "parent_allocation_id": "root",
@@ -1410,9 +1439,11 @@
       "set": "full",
       "tool": "get_portfolio_ex_ante_attribution",
       "depends_on": [
+        "orgs",
         "sample_portfolio"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "benchmark_role": "policy",
         "parent_allocation_id": "root",
@@ -1494,7 +1525,11 @@
       "id": "strategy_benchmarks",
       "set": "full",
       "tool": "get_benchmarks",
+      "depends_on": [
+        "orgs"
+      ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "view": "catalog",
         "limit": 25,
         "include_demo_set": true
@@ -1522,11 +1557,16 @@
       "set": "full",
       "tool": "build_strategy_lab_session",
       "depends_on": [
+        "orgs",
         "strategy_benchmarks"
       ],
       "args": {
         "domain": "expected-statistics",
-        "demo_set_id": "strategy_lab_core"
+        "organization_id": "<orgs:selected_organization.id>",
+        "return_series_ids": [
+          "<strategy_benchmarks:demo_set.manager_fund_series[0].series_id>",
+          "<strategy_benchmarks:demo_set.benchmark_series[0].series_id>"
+        ]
       },
       "required": [
         "status",
@@ -1574,13 +1614,46 @@
       }
     },
     {
+      "id": "strategy_pme_exposure",
+      "set": "optional",
+      "tool": "get_portfolio_exposure",
+      "depends_on": [
+        "orgs",
+        "sample_portfolio"
+      ],
+      "args": {
+        "organization_id": "<orgs:selected_organization.id>",
+        "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
+        "limit": 25
+      },
+      "pme_lookup": true,
+      "required": [
+        "portfolio.portfolio_id",
+        "exposures",
+        "has_more",
+        "next_cursor"
+      ],
+      "equals": {
+        "filters.asset_classification": null,
+        "filters.allocation_id": null,
+        "filters.manager_id": null,
+        "filters.fund_id": null
+      }
+    },
+    {
       "id": "strategy_pme_builder",
       "set": "optional",
       "tool": "build_strategy_lab_session",
+      "depends_on": [
+        "orgs",
+        "sample_portfolio",
+        "strategy_pme_exposure"
+      ],
       "args": {
         "domain": "private-markets-pme",
-        "portfolio_id": "10000000-0000-4000-8000-000000000001",
-        "commitment_id": "60000000-0000-4000-8000-000000000001",
+        "organization_id": "<orgs:selected_organization.id>",
+        "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
+        "commitment_id": "<strategy_pme_exposure:selected_commitment_id>",
         "benchmark_id": "b0000000-0000-0000-0000-000000000001"
       },
       "required": [
@@ -1590,11 +1663,11 @@
         "coverage.status",
         "coverage.missing_reasons",
         "unavailable_reason",
-        "provenance.builder",
-        "provenance.portfolio_id",
-        "provenance.commitment_id",
-        "provenance.benchmark_id",
-        "provenance.sources"
+        "source_provenance.builder",
+        "source_provenance.portfolio_id",
+        "source_provenance.commitment_id",
+        "source_provenance.benchmark_id",
+        "source_provenance.sources"
       ],
       "non_null": [
         "strategy_lab_session"
@@ -1602,10 +1675,12 @@
       "equals": {
         "status": "available",
         "domain": "private-markets-pme",
-        "provenance.builder": "server",
-        "provenance.portfolio_id": "10000000-0000-4000-8000-000000000001",
-        "provenance.commitment_id": "60000000-0000-4000-8000-000000000001",
-        "provenance.benchmark_id": "b0000000-0000-0000-0000-000000000001"
+        "source_provenance.builder": "server"
+      },
+      "equals_args": {
+        "source_provenance.portfolio_id": "portfolio_id",
+        "source_provenance.commitment_id": "commitment_id",
+        "source_provenance.benchmark_id": "benchmark_id"
       }
     },
     {
@@ -1670,10 +1745,16 @@
       "id": "strategy_pme_sensitivity_builder",
       "set": "optional",
       "tool": "build_strategy_lab_session",
+      "depends_on": [
+        "orgs",
+        "sample_portfolio",
+        "strategy_pme_exposure"
+      ],
       "args": {
         "domain": "private-markets-pme",
-        "portfolio_id": "10000000-0000-4000-8000-000000000001",
-        "commitment_id": "60000000-0000-4000-8000-000000000001",
+        "organization_id": "<orgs:selected_organization.id>",
+        "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
+        "commitment_id": "<strategy_pme_exposure:selected_commitment_id>",
         "benchmark_id": "b0000000-0000-0000-0000-000000000002"
       },
       "required": [
@@ -1683,11 +1764,11 @@
         "coverage.status",
         "coverage.missing_reasons",
         "unavailable_reason",
-        "provenance.builder",
-        "provenance.portfolio_id",
-        "provenance.commitment_id",
-        "provenance.benchmark_id",
-        "provenance.sources"
+        "source_provenance.builder",
+        "source_provenance.portfolio_id",
+        "source_provenance.commitment_id",
+        "source_provenance.benchmark_id",
+        "source_provenance.sources"
       ],
       "non_null": [
         "strategy_lab_session"
@@ -1695,10 +1776,12 @@
       "equals": {
         "status": "available",
         "domain": "private-markets-pme",
-        "provenance.builder": "server",
-        "provenance.portfolio_id": "10000000-0000-4000-8000-000000000001",
-        "provenance.commitment_id": "60000000-0000-4000-8000-000000000001",
-        "provenance.benchmark_id": "b0000000-0000-0000-0000-000000000002"
+        "source_provenance.builder": "server"
+      },
+      "equals_args": {
+        "source_provenance.portfolio_id": "portfolio_id",
+        "source_provenance.commitment_id": "commitment_id",
+        "source_provenance.benchmark_id": "benchmark_id"
       }
     },
     {
@@ -1764,18 +1847,25 @@
       "set": "full",
       "tool": "build_strategy_lab_session",
       "depends_on": [
+        "orgs",
         "strategy_benchmarks"
       ],
       "args": {
         "domain": "date-windows",
-        "demo_set_id": "strategy_lab_core"
+        "organization_id": "<orgs:selected_organization.id>",
+        "demo_set_id": "<strategy_benchmarks:demo_set.demo_set_id>",
+        "envelope": "minimal"
       },
+      "envelope": false,
       "required": [
         "status",
         "domain",
         "strategy_lab_session",
         "coverage.status",
-        "provenance.data_scope.kind"
+        "provenance.data_scope.kind",
+        "provenance.freshness.status",
+        "provenance.reproducibility.payload_digest",
+        "validation.status"
       ],
       "non_null": [
         "strategy_lab_session"

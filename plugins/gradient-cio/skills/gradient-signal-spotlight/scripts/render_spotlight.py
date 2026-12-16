@@ -13,6 +13,7 @@ Usage:
 """
 import argparse, json, os, sys, textwrap
 from datetime import date
+from math import isfinite
 
 import matplotlib
 matplotlib.use("Agg")
@@ -27,9 +28,53 @@ from brand import *  # noqa: F401,F403  (shared brand kit: colors, lockup, foote
 
 SERIES = "SIGNAL SPOTLIGHT"
 ANALYSIS_LABEL = "WHY IT MAY BE HAPPENING"
+MAX_PATH_GAP_DAYS = 10
+FULL_PATH_HINT = "Re-call get_macro_signals with the full fields projection."
 
 
 # ---------------------------------------------------------------- data ---------
+def validate_path(selected: dict, key: str) -> dict[date, float]:
+    path = selected.get(key)
+    if not isinstance(path, list) or len(path) < 2:
+        sys.exit(f"STOP: selected.{key} needs at least two observations. {FULL_PATH_HINT}")
+    observations: dict[date, float] = {}
+    previous = None
+    for row in path:
+        try:
+            day = date.fromisoformat(row["date"])
+            value = row["relative_pct"]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+                raise ValueError("relative_pct must be finite")
+        except (KeyError, TypeError, ValueError):
+            sys.exit(f"STOP: selected.{key} has an invalid observation. {FULL_PATH_HINT}")
+        if previous is not None:
+            gap = (day - previous).days
+            if gap <= 0:
+                sys.exit(f"STOP: selected.{key} dates must be strictly increasing. {FULL_PATH_HINT}")
+            if gap > MAX_PATH_GAP_DAYS:
+                sys.exit(f"STOP: selected.{key} has a {gap}-calendar-day gap "
+                         f"from {previous} to {day} (maximum {MAX_PATH_GAP_DAYS}). {FULL_PATH_HINT}")
+        observations[day] = value
+        previous = day
+    return observations
+
+
+def validate_chart_paths(selected: dict, chart: str) -> None:
+    observations = validate_path(selected, "one_year_path")
+    reported_range = selected.get("one_year_range")
+    for label, extreme in (("low", min(observations.values())), ("high", max(observations.values()))):
+        try:
+            day = date.fromisoformat(reported_range[f"{label}_date"])
+            value = reported_range[f"{label}_pct"]
+        except (KeyError, TypeError, ValueError):
+            sys.exit(f"STOP: selected.one_year_range has no valid reported {label}. {FULL_PATH_HINT}")
+        if isinstance(value, bool) or observations.get(day) != value or value != extreme:
+            sys.exit(f"STOP: selected.one_year_path does not contain its reported {label} "
+                     f"({day}, {value!r}) as a path extreme. {FULL_PATH_HINT}")
+    if chart == "three_month":
+        validate_path(selected, "three_month_path")
+
+
 def load(path, pair_id=None, allow_stale=False):
     with open(path, encoding="utf-8") as fh:
         p = json.load(fh)
@@ -49,8 +94,6 @@ def load(path, pair_id=None, allow_stale=False):
     if pair_id and sel.get("pair_id") != pair_id:
         sys.exit(f"STOP: payload selected {sel.get('pair_id')!r}, expected {pair_id!r}. "
                  "Re-call get_macro_signals with pairId.")
-    if not sel.get("one_year_path"):
-        sys.exit("STOP: selected pair has no one_year_path.")
     return p, sel
 
 
@@ -284,14 +327,13 @@ def main():
     a.add_argument("--allow-stale", action="store_true")
     args = a.parse_args()
     p, sel = load(args.input, args.pair_id, args.allow_stale)
+    validate_chart_paths(sel, args.chart)
     F = facts(p, sel, args.horizon)
     if args.facts_only:
         print(json.dumps(F, indent=2)); return
     if not (args.headline and args.explain):
         sys.exit("--headline and --explain are required to render")
     check_copy_limits(args.headline, args.explain, args.watch)
-    if args.chart == "three_month" and not sel.get("three_month_path"):
-        sys.exit("STOP: payload has no three_month_path; use --chart one_year.")
     args.headline, args.explain = smart(args.headline), smart(args.explain)
     args.subtitle, args.watch = smart(args.subtitle), smart(args.watch)
     for kk in args.sizes.split(","):

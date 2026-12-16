@@ -41,18 +41,19 @@ Rotate themes across weeks (regions → sectors → styles → cross-asset) so t
 ## Workflow
 
 ### 1. Get the data
-Call `get_macro_signals` with `view: "relative_returns"` and `envelope: "compact"` (the `minimal` envelope has returned a contract error). Default is no `pairId`: Gradient's `selected` pair is the top-ranked one by |z| across 5-day and 21-day windows. If the user named a pair, map it to a `pair_id` from `board_total` and call again with `pairId`.
+Call `get_macro_signals` with `view: "relative_returns"`, `envelope: "full"`, and `fields: [as_of_date, data_state, quiet_day, eligible_pair_count, notable_pair_count, validation, provenance, methodology_version, selected, board_total]`. Project the whole `selected` object so the chart paths and reported range extrema arrive together. Do not chart from a default `compact` response: it can thin the paths and omit the reported high or low observation. Default is no `pairId`: Gradient's `selected` pair is the top-ranked one by |z| across 5-day and 21-day windows. If the user named a pair, map it to a `pair_id` from `board_total` and call again with `pairId` and the same projection.
 
 The result is often saved to a file; use that path as `--input`. If it comes back inline, write it to a JSON file first. The renderer needs: `as_of_date`, `data_state`, `quiet_day`, `eligible_pair_count`, `notable_pair_count`, `validation`, `provenance`, `methodology_version`, and the full `selected` object (including `signals`, `three_month`, `one_year_range`, `highlight_window`, `one_year_path`, and `three_month_path` if you use the 3-month chart). Copy values exactly; never retype or round them.
 
 ### 2. Gate the data (the script enforces these)
 - `validation.status` must be `passed` and `data_state` must be `available`, or the script stops. Tell the user and don't post.
 - Data more than 3 business days old stops the script. Use `--allow-stale` only if the user accepts dated data, and then say the date in the copy.
+- The one-year path must include the reported high and low (dates and values), and neither the one-year path nor the requested three-month chart path may have a gap greater than 10 calendar days between observations. On a failure, re-run the full projection; if it still fails, report the gap and do not render or post. Never interpolate or substitute a sampled high or low.
 - `quiet_day: true` triggers a warning: no pair is statistically notable. Offer a "quiet market" framing or skip.
 
 ### 3. Pull the facts
 ```
-python3 scripts/render_spotlight.py --input <payload.json> [--pair-id ID] [--horizon ...] --facts-only
+python3 scripts/render_spotlight.py --input <payload.json> [--pair-id ID] [--horizon ...] [--chart ...] --facts-only
 ```
 Write all copy from this JSON. Key fields:
 - `at_chart_extreme`: `low` or `high` when the spread sits at the extreme of the chart period. This is often the best headline; say "since <month year of one_year_path_start_date>", never "ever" or "past year".

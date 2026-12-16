@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.17.3
+- Updated the setup GRIP index probe to use the connector's documented `lookback_days` argument.
+- Passed the selected organization explicitly to the setup portfolio policy and ex-ante attribution probes.
+- Aligned Risk Pulse's initial GRIP request and history pagination with the connector's advertised `lookback_days` and `history_cursor` arguments.
+- Client update: `/plugin marketplace update gradientcio`
+
+## 6.17.2
+- Withheld historical attribution effects when the attributed and stored entity returns differ by more than 25 bp, even when the benchmark reconciles.
+- Required complete Signal Spotlight chart paths and suppressed standard-period figures when the underlying history does not cover the labeled period.
+- Updated setup probes to find PME-ready illustrative commitments, run expected statistics by series ID, and anchor both attribution views to the latest available 12-month window.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.1
 - Documented explicit portfolio-import consent and how to distinguish a missing grant from portfolio-access or runtime blockers.
 - Improved setup handling for temporary tool discovery failures, ambiguous organizations, and default assumption sets.

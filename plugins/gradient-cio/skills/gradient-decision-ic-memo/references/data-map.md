@@ -28,7 +28,7 @@ Label the series and date coverage and do not present lab results as the portfol
 | 4 | IPS compliance | `check_portfolio_policy` governed allocation bands, return objective, risk limits with observation basis, liquidity and concentration | Not assessed — governed policy or observation unavailable |
 | 5.1 | Returns vs benchmark | Portfolio Analytics: `get_portfolio_historical_returns` (`limit: 100`; `sections: standard_periods, calendar_years, risk_metrics, benchmark_relative`; `fields: [portfolio, filters, coverage, display, standard_periods, calendar_years, risk_metrics, benchmark_relative]`; keep partial-period labels and coverage states; identify `no_subject_returns`, `not_yet_funded`, and partial 2016 / 2026 calendar years from returned coverage metadata; disclose any unexpected truncation) | User performance report; else Not available |
 | 5 (visuals) | Growth of 100, calendar years | Second `get_portfolio_historical_returns` call: `limit: 100`; `sections: [cumulative_growth, calendar_years]`; `fields: [portfolio, filters, coverage, display, cumulative_growth, calendar_years]` | Not available callout |
-| 5.2 | Attribution | `get_portfolio_attribution` for the governed saved portfolio and policy benchmark; display the returned benchmark name and comparison basis with the effects | User attribution report quoted as a document; else Not available |
+| 5.2 | Attribution | `get_portfolio_attribution` for the governed saved portfolio and policy benchmark; include `diagnostics` and apply the shared portfolio return reconciliation gate before using effects. Display the returned benchmark name and comparison basis with reconciled effects | If the gate blocks, cite both portfolio returns and withhold effects. When the tool is unavailable, quote a user attribution report as a document if supplied; else Not available |
 | 5.3 | Contributors / detractors | Governed holding or asset-class contribution data from a user report | Not available |
 | 6.1 | Factor exposures | Portfolio Analytics: `get_portfolio_exposure` with `include: [factor_currency_exposure]`; use the unchanged returned chart item and preserve its basis, `render_hint`, and chart ID | Not available |
 | 6.2 | Concentration, diversification | Portfolio Analytics: `get_portfolio_exposure` with `include: [risk_contribution, lookthrough_13f]` plus `get_portfolio_structure`; label 13F issuer evidence as a lagged, long-only estimate | Concentration rows from exposure only; model-derived diversification rows Not available |
@@ -45,6 +45,9 @@ For Section 9, cite `commitments-cashflow.metrics.cashflow_breakeven` only when 
 cumulative `status`, `period`, and value; never infer breakeven from a positive single-period flow or
 truncated rows, and never present `commitment_pacing` as target-band Portfolio Drift evidence.
 
+For §5.1, apply the shared Historical standard periods projection before using
+`standard_periods`. Use figures only from rows with `coverage_status: available`;
+preserve the other period labels and show `Not available — <missing_reason>`.
 For every trailing 12M return or comparison, use exactly 12 inclusive month-end observations ending at the
 selected period end. Do not treat the two endpoints as an extra thirteenth month and do not use 11 intervals
 as a substitute for 12 returned month-end observations.

@@ -29,7 +29,7 @@ Each run produces two PNGs (square 1080×1080, portrait 1080×1350), `post_copy.
 Read `references/contracts/grip-interpretation.md` before
 interpreting any score or diagnostic.
 
-Call `get_macro_signals` with `view: "grip_index"`, `envelope: "compact"` and `lookbackDays: 400`. (The `minimal` envelope has returned a contract error.) History comes back 30 rows at a time: call again with `historyCursor` set to `history_truncation.next_cursor` until you have roughly 60 observations or the cursor runs out, and merge the pages by date.
+Call `get_macro_signals` with the arguments in `references/grip-requests.json` (`first_page`). Keep the same view, compact envelope and lookback on each subsequent request. Set `history_cursor` to `history_truncation.next_cursor` from the last response; the `next_page_example` in the reference shows the argument shape. Stop once you have roughly 60 observations or the cursor runs out, and merge the pages by date.
 
 Save one JSON file with: `as_of_date`, `availability`, `index_metadata` (for `laggingSeriesIds`), `current`, `decomposition.pillars` and `decomposition.top_contributors`, the merged `history` (`date`, `gripScore`, `stance`), `provenance` and `validation`. Copy values exactly.
 

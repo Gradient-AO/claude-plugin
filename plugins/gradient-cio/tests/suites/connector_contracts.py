@@ -1,5 +1,6 @@
 """Connector manifest and contract-checker CLI regressions."""
 
+import calendar
 import json
 import pathlib
 import re
@@ -24,6 +25,21 @@ from suites.harness import (
 HEALTH_MANIFEST_BUILDER = (
     SETUP_SKILL.parent / "scripts" / "build_health_manifest.py"
 )
+PROBE_ENVELOPE = {
+    "provenance": {
+        "as_of": "2026-09-30",
+        "source_as_of": "2026-09-30",
+        "freshness": {"status": "current"},
+    },
+    "validation": {"status": "passed"},
+}
+
+
+def setup_probe_cli(*args):
+    return subprocess.run(
+        [sys.executable, str(CONTRACT_CHECKER), *map(str, args)],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    )
 
 
 def check_setup_organization_selection():
@@ -152,6 +168,10 @@ def health_manifest_contract():
         "health manifest calls each safe tool at most once",
     )
     check(
+        "run_strategy_lab_private_markets_pme" not in called_tools,
+        "the one-call health manifest excludes optional PME fixture chains",
+    )
+    check(
         not mutation_tools.intersection(called_tools)
         and {
             "commit_portfolio_import",
@@ -164,6 +184,9 @@ def health_manifest_contract():
 
 def contract_manifest():
     check_setup_organization_selection()
+    check_pme_fixture_resolution()
+    check_strategy_demo_resolution()
+    check_attribution_window_resolution()
     """Validate the active connector manifest and setup guidance."""
     contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
     probes = contracts["probes"]
@@ -193,7 +216,7 @@ def contract_manifest():
         == {
             "standard": 3,
             "full": 33,
-            "optional": 4,
+            "optional": 5,
             "construction-private-markets": 1,
             "portfolio-import-governed": 11,
         },
@@ -209,10 +232,10 @@ def contract_manifest():
     check(
         "37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48"
         in normalized_setup_guidance
-        and "optional PME diagnostics adds four calls"
+        and "a paginated fixture lookup and up to four builder/compute calls"
         in normalized_setup_guidance
         and "`full`: 33 additional Core reads" in normalized_contract_guidance
-        and "`optional`: 4 private-markets PME diagnostics"
+        and "`optional`: 5 private-markets PME probes"
         in normalized_contract_guidance,
         "setup probe counts are derived from the active contract manifest",
     )
@@ -387,7 +410,7 @@ def contract_manifest():
         and pme_mode.get("required_probe_ids")
         == [
             "sample_portfolio",
-            "portfolio_exposure",
+            "strategy_pme_exposure",
             "strategy_benchmarks",
             "strategy_pme_builder",
             "strategy_pme",
@@ -606,10 +629,8 @@ def contract_manifest():
             and probe.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
             for probe in (expected_session, date_session)
         )
-        and expected_session["args"]
-        == {"domain": "expected-statistics", "demo_set_id": "strategy_lab_core"}
-        and date_session["args"]
-        == {"domain": "date-windows", "demo_set_id": "strategy_lab_core"}
+        and expected_session["depends_on"] == ["orgs", "strategy_benchmarks"]
+        and date_session["depends_on"] == ["orgs", "strategy_benchmarks"]
         and expected_stats["depends_on"] == ["strategy_expected_statistics_session"]
         and expected_stats.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
         and "cross_sectional_stats.grand_sharpe_ratio" in expected_stats.get("required", []),
@@ -623,6 +644,7 @@ def contract_manifest():
     )
 
     pme_probe_ids = {
+        "strategy_pme_exposure",
         "strategy_pme_builder",
         "strategy_pme",
         "strategy_pme_sensitivity_builder",
@@ -685,6 +707,319 @@ def contract_manifest():
         and ex_ante.get("equals", {}).get("residual.within_tolerance") is True,
         "portfolio attribution probes retain governed available-result checks",
     )
+
+
+def check_pme_fixture_resolution():
+    lookup = "strategy_pme_exposure"
+    first_builder = "strategy_pme_builder"
+    second_builder = "strategy_pme_sensitivity_builder"
+    portfolio_id = "11111111-1111-4111-8111-111111111111"
+    not_ready = {"commitment_id": "22222222-2222-4222-8222-222222222222", "pme_ready": False}
+    ready = {"commitment_id": "33333333-3333-4333-8333-333333333333", "pme_ready": True}
+    later_ready = {"commitment_id": "44444444-4444-4444-8444-444444444444", "pme_ready": True}
+    empty_filters = dict.fromkeys(("asset_classification", "allocation_id", "manager_id", "fund_id"))
+
+    def exposure(rows, cursor=None):
+        return {
+            **PROBE_ENVELOPE, "portfolio": {"portfolio_id": portfolio_id},
+            "filters": empty_filters, "exposures": rows,
+            "has_more": cursor is not None, "next_cursor": cursor,
+        }
+
+    with tempfile.TemporaryDirectory() as name:
+        directory = pathlib.Path(name)
+
+        def save(probe, response):
+            path = directory / f"{probe}.json"
+            path.write_text(json.dumps(response), encoding="utf-8")
+            return path
+
+        def args(probe, command="--resolve-args"):
+            return setup_probe_cli(command, CONTRACTS, probe, directory)
+
+        def validate(probe, response):
+            return setup_probe_cli(CONTRACTS, probe, save(probe, response))
+
+        save("orgs", {"organizations": [{"id": "org_example"}]})
+        save("sample_portfolio", {"portfolios": [{"portfolio_id": portfolio_id}]})
+        lookup_args = args(lookup)
+        check(
+            lookup_args.returncode == 0 and json.loads(lookup_args.stdout) == {
+                "organization_id": "org_example", "portfolio_id": portfolio_id, "limit": 25,
+            },
+            "PME fixture uses a separate unfiltered exposure request for the selected portfolio",
+        )
+        save(lookup, exposure([not_ready], "next-page"))
+        continuation = args(lookup, "--next-page")
+        incomplete = args(first_builder)
+        check(
+            continuation.returncode == 0
+            and json.loads(continuation.stdout) == {
+                **json.loads(lookup_args.stdout), "cursor": "next-page",
+            }
+            and incomplete.returncode == 1 and "incomplete" in incomplete.stdout,
+            "PME fixture follows the server cursor and cannot skip an incomplete scan",
+        )
+        save(f"{lookup}.2", exposure([ready, later_ready]))
+        for builder in (first_builder, second_builder):
+            resolved = args(builder)
+            parameters = json.loads(resolved.stdout) if resolved.returncode == 0 else {}
+            check(
+                parameters.get("portfolio_id") == portfolio_id
+                and parameters.get("commitment_id") == ready["commitment_id"]
+                and parameters.get("organization_id") == "org_example"
+                and parameters.get("domain") == "private-markets-pme",
+                f"{builder} uses the first eligible commitment from a later page",
+            )
+            response = {
+                **PROBE_ENVELOPE, "status": "available", "domain": "private-markets-pme",
+                "coverage": {"status": "available", "missing_reasons": []},
+                "unavailable_reason": None, "strategy_lab_session": {"id": "session"},
+                "source_provenance": {
+                    "builder": "server", "sources": ["cash_flows"],
+                    **{key: parameters.get(key) for key in ("portfolio_id", "commitment_id", "benchmark_id")},
+                },
+            }
+            check(validate(builder, response).returncode == 0, f"{builder} validates resolved provenance")
+            legacy = dict(response)
+            legacy["provenance"] = {**legacy["provenance"], **legacy.pop("source_provenance")}
+            check(validate(builder, legacy).returncode == 0, f"{builder} recognizes legacy builder provenance")
+            for key in ("portfolio_id", "commitment_id", "benchmark_id"):
+                wrong = {
+                    **response, "provenance": legacy["provenance"],
+                    "source_provenance": {**response["source_provenance"], key: "wrong"},
+                }
+                failed = validate(builder, wrong)
+                check(
+                    failed.returncode == 1 and f"source_provenance.{key} expected" in failed.stdout,
+                    f"{builder} rejects mismatched {key} even with a matching legacy value",
+                )
+            unavailable = validate(builder, {
+                **response, "status": "unavailable", "strategy_lab_session": None,
+                "unavailable_reason": "no benchmark overlap", "error_code": "no_overlap",
+                "request_id": "req-example",
+            })
+            compute = "strategy_pme" if builder == first_builder else "strategy_pme_sensitivity"
+            blocked = args(compute)
+            check(
+                unavailable.returncode == 1 and "no_overlap" in unavailable.stdout
+                and "req-example" in unavailable.stdout
+                and blocked.returncode == 1 and "no benchmark overlap" in blocked.stdout,
+                f"{builder} unavailability is a failure and blocks compute",
+            )
+        for builder in (first_builder, second_builder):
+            (directory / f"{builder}.json").unlink()
+        save(f"{lookup}.2", exposure([]))
+        exhausted = args(first_builder)
+        check(
+            exhausted.returncode == 2 and "NOT RUN" in exhausted.stdout
+            and all(args(probe).returncode == 2 for probe in (
+                second_builder, "strategy_pme", "strategy_pme_sensitivity",
+            )),
+            "exhausting valid pages without an eligible commitment is not run for both PME pairs",
+        )
+        save(f"{lookup}.2", {"error": {
+            "code": "exposure_unavailable", "http_status": 503, "request_id": "req-page",
+        }})
+        failed_page = args(first_builder)
+        check(
+            failed_page.returncode == 1 and all(
+                value in failed_page.stdout for value in ("exposure_unavailable", "503", "req-page")
+            ),
+            "tool errors on later pages remain failures and retain diagnostics",
+        )
+        save(f"{lookup}.2", exposure([later_ready], "next-page"))
+        broken_cursor = args(first_builder)
+        check(
+            broken_cursor.returncode == 1 and "repeated a pagination cursor" in broken_cursor.stdout,
+            "a repeated cursor is a failure even if that page claims an eligible commitment",
+        )
+
+
+def check_strategy_demo_resolution():
+    builder = "strategy_expected_statistics_session"
+    smoke = "strategy_date_windows_session"
+    compute = "strategy_expected_statistics"
+    manager_id = "11111111-1111-4111-8111-111111111111"
+    benchmark_id = "22222222-2222-4222-8222-222222222222"
+    demo_catalog = {
+        "demo_set_id": "strategy_lab_core",
+        "manager_fund_series": [{
+            "series_id": manager_id,
+            "pme_commitment_id": "33333333-3333-4333-8333-333333333333",
+        }],
+        "benchmark_series": [{"series_id": benchmark_id}],
+    }
+
+    with tempfile.TemporaryDirectory() as name:
+        directory = pathlib.Path(name)
+        benchmark_path = directory / "strategy_benchmarks.json"
+        benchmark_path.write_text(json.dumps({"demo_set": demo_catalog}), encoding="utf-8")
+        (directory / "orgs.json").write_text(json.dumps({
+            "organizations": [{"id": "org_other"}, {"id": "org_example"}],
+        }), encoding="utf-8")
+
+        def args(probe, contracts=CONTRACTS):
+            return setup_probe_cli(
+                "--resolve-args", contracts, probe, directory, "--organization-id", "org_example",
+            )
+
+        selected = args(builder)
+        smoke_args = args(smoke)
+        check(
+            selected.returncode == 0 and json.loads(selected.stdout) == {
+                "domain": "expected-statistics",
+                "organization_id": "org_example",
+                "return_series_ids": [manager_id, benchmark_id],
+            },
+            "expected-statistics builder uses only advertised manager and benchmark return-series IDs",
+        )
+        check(
+            smoke_args.returncode == 0 and json.loads(smoke_args.stdout) == {
+                "domain": "date-windows", "organization_id": "org_example",
+                "demo_set_id": "strategy_lab_core", "envelope": "minimal",
+            },
+            "builder-only date-windows smoke test uses the demo set alone and a minimal envelope",
+        )
+        session = {"form": {"selectedRecords": [{"id": manager_id}, {"id": benchmark_id}]}}
+        (directory / f"{builder}.json").write_text(
+            json.dumps({"strategy_lab_session": session}), encoding="utf-8",
+        )
+        smoke_path = directory / f"{smoke}.json"
+        minimal_response = {
+            "status": "available", "domain": "date-windows",
+            "strategy_lab_session": {"form": {"selectedRecords": [{"id": manager_id}]}},
+            "coverage": {"status": "available"},
+            "provenance": {
+                "data_scope": {"kind": "illustrative"}, "freshness": {"status": "current"},
+                "reproducibility": {"payload_digest": "sha256:example"},
+            },
+            "validation": {"status": "passed"},
+        }
+        smoke_path.write_text(json.dumps(minimal_response), encoding="utf-8")
+        smoke_validation = setup_probe_cli(CONTRACTS, smoke, smoke_path)
+        check(
+            smoke_validation.returncode == 0,
+            "smoke validation accepts the minimal envelope without full provenance dates",
+        )
+        compute_args = args(compute)
+        check(
+            compute_args.returncode == 0
+            and json.loads(compute_args.stdout) == {"strategy_lab_session": session},
+            "expected-statistics compute receives the selected-series session unchanged, never the smoke session",
+        )
+        benchmark_path.write_text(
+            json.dumps({"demo_set": {**demo_catalog, "benchmark_series": []}}), encoding="utf-8",
+        )
+        missing_series = args(builder)
+        check(
+            missing_series.returncode == 1 and "demo_set.benchmark_series[0].series_id" in missing_series.stdout,
+            "expected-statistics resolution fails when catalog IDs are missing without falling back to demo_set_id",
+        )
+        mixed = json.loads(CONTRACTS.read_text(encoding="utf-8"))
+        next(probe for probe in mixed["probes"] if probe["id"] == builder)["args"]["demo_set_id"] = "strategy_lab_core"
+        mixed_path = directory / "contracts.json"
+        mixed_path.write_text(json.dumps(mixed), encoding="utf-8")
+        (directory / "public-tools.json").write_bytes(PUBLIC_TOOLS.read_bytes())
+        mixed_args = args(builder, mixed_path)
+        check(
+            mixed_args.returncode == 1 and "never send both demo_set_id and return_series_ids" in mixed_args.stdout,
+            "argument resolver rejects a manifest that combines the two Strategy Lab selector forms",
+        )
+
+
+def check_attribution_window_resolution():
+    summary = "portfolio_attribution"
+    periods = "portfolio_attribution_periods"
+    portfolio_id = "11111111-1111-4111-8111-111111111111"
+    final_date = "2026-11-30"
+
+    with tempfile.TemporaryDirectory() as name:
+        directory = pathlib.Path(name)
+
+        def save(probe, response):
+            path = directory / f"{probe}.json"
+            path.write_text(json.dumps(response), encoding="utf-8")
+            return path
+
+        save("orgs", {"organizations": [{"id": "org_example"}]})
+        save("sample_portfolio", {"portfolios": [{"portfolio_id": portfolio_id}]})
+        for selected_date in ("2026-09-30", final_date):
+            save("portfolio_returns_summary", {
+                "coverage": {"selected_end_date": selected_date, "source_end_date": "2026-12-31"},
+                "provenance": {"as_of": "2026-12-12"},
+            })
+            for probe in (summary, periods):
+                result = setup_probe_cli("--resolve-args", CONTRACTS, probe, directory)
+                request = json.loads(result.stdout) if result.returncode == 0 else {}
+                check(
+                    request.get("portfolio_id") == portfolio_id
+                    and request.get("organization_id") == "org_example"
+                    and request.get("end_date") == selected_date
+                    and request.get("trailing_months") == 12
+                    and "start_date" not in request,
+                    f"{probe} requests exactly 12 trailing months through {selected_date} from selected history",
+                )
+
+        months = [(2025, 12)] + [(2026, month) for month in range(1, 12)]
+        observed_periods = [
+            {"period_date": f"{year:04d}-{month:02d}-{calendar.monthrange(year, month)[1]:02d}"}
+            for year, month in months
+        ]
+        observed_periods[0].update(dict.fromkeys((
+            "linked_total_effect", "cumulative_linked_allocation_effect",
+            "cumulative_linked_selection_effect", "cumulative_linked_interaction_effect",
+            "cumulative_linked_total_effect",
+        ), 0.01))
+        shared = {
+            **PROBE_ENVELOPE,
+            "portfolio": {"portfolio_id": portfolio_id, "record_kind": "example"},
+            "coverage": {"status": "available"},
+            "period": {
+                "required_period_count": 12, "observed_period_count": 12,
+                "requested_end_date": final_date, "observed_end_date": final_date,
+            },
+        }
+        summary_response = {
+            **shared,
+            "method": {
+                "name": "realized_brinson_fachler", "model": "brinson_fachler",
+                "interaction": "reported_separately", "linking": "symmetric_carino",
+            },
+            "basis": {"effect_unit": "decimal_fraction"},
+            "currency": {"calculation_currency": "USD"},
+            "summary": {"total_attribution": 0.01},
+            "residual": {"within_tolerance": True},
+            "segments": [{"total_effect": 0.01}],
+            "diagnostics": {},
+        }
+
+        def validate(probe, response):
+            return setup_probe_cli(CONTRACTS, probe, save(probe, response))
+
+        periods_response = {**shared, "periods": observed_periods}
+        for probe, response in ((summary, summary_response), (periods, periods_response)):
+            check(validate(probe, response).returncode == 0, f"{probe} accepts the complete example window")
+            for field, wrong in (
+                ("required_period_count", 13), ("observed_period_count", 11),
+                ("observed_end_date", "2026-10-31"),
+            ):
+                failed = validate(probe, {**response, "period": {**shared["period"], field: wrong}})
+                check(
+                    failed.returncode == 1 and f"period.{field} expected" in failed.stdout,
+                    f"{probe} rejects an incorrect {field}",
+                )
+        failed = validate(periods, {**periods_response, "periods": observed_periods[:-1]})
+        check(
+            failed.returncode == 1 and "periods[11].period_date" in failed.stdout,
+            "projected attribution cannot pass when its last month is omitted",
+        )
+        save("portfolio_returns_summary", {"coverage": {"source_end_date": final_date}})
+        missing = setup_probe_cli("--resolve-args", CONTRACTS, summary, directory)
+        check(
+            missing.returncode == 1 and "no non-null coverage.selected_end_date" in missing.stdout,
+            "attribution resolution does not substitute a date when selected history is missing",
+        )
 
 
 def contract_checker_static_edges():

@@ -32,6 +32,7 @@ if str(SCRIPT_ROOT) not in sys.path:
 from gradient_report import md_document_to_report  # noqa: E402
 from compose_report import validate_report_budget  # noqa: E402
 from report_json_validator import print_quality_notes  # noqa: E402
+from standard_periods import validate_standard_period_evidence  # noqa: E402
 
 
 TAG = re.compile(r"\[S(\d+)\]")
@@ -320,11 +321,11 @@ def validate_inputs(
     meta: Any,
 ) -> list[str]:
     """Return all visual-layer validation failures."""
-    errors: list[str] = []
     if not isinstance(visuals, dict):
         return ["visuals.json root must be an object"]
     if not isinstance(meta, dict):
         return ["meta.json root must be an object"]
+    errors = validate_standard_period_evidence(meta)
 
     appendix_match = re.search(
         r"^## Appendix A\b(.*?)(?=^## Appendix B\b)",

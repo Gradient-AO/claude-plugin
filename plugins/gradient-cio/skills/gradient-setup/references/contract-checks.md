@@ -8,8 +8,8 @@ catalog at `${CLAUDE_PLUGIN_ROOT}/shared/public-tools.json`.
 
 - `standard`: 3 Core readiness reads.
 - `full`: 33 additional Core reads.
-- `optional`: 4 private-markets PME diagnostics that are outside minimum
-  readiness and are not run by default.
+- `optional`: 5 private-markets PME probes (one paginated fixture lookup and
+  two builder/compute pairs), outside minimum readiness and not run by default.
 - `construction-private-markets`: 1 mode-specific holdings read.
 - `portfolio-import-governed`: 11 schema-driven import calls.
 
@@ -22,14 +22,45 @@ The full historical returns probe checks projection on the managed example
 portfolio. For a public-data field discovery example with no portfolio,
 see `shared/contracts/mcp-evidence-and-analytics.md`. Do not require additive
 per-view catalogs or new eligibility hints from every epoch-4 connector.
+Both realized-attribution probes use the same `coverage.selected_end_date`
+returned by `portfolio_returns_summary` and request 12 trailing months.
+Verify that the managed example reports 12 required and 12 observed periods
+and that both windows end on that selected month. Do not hard-code a date or
+substitute the response retrieval date.
 
 The Strategy Lab demo probes cannot certify organization-owned series access.
-When separately verifying that path on authorized data, use the installed
+When separately verifying live series on authorized data, use the installed
 schema and `shared/module-scope.md`; never save private responses or IDs to
-the public repository. If a PME builder is unavailable or has no session,
-record its returned reason and skip the dependent compute call. An unavailable
-builder does not pass the optional eligible-fixture diagnostic; the compute
-probe requires `has_sufficient_data: true` and does not change Core readiness.
+the public repository.
+
+Use the advertised demo manager and benchmark `series_id` values for the
+expected-statistics builder; pass its returned session unchanged to compute.
+The separate date-windows smoke test uses only the returned `demo_set_id`
+with `envelope: "minimal"`. If the installed schema does not advertise
+`minimal`, omit the envelope argument for that smoke call. Do not use its
+session for compute or send both input forms in one builder call. Leave the
+smoke test's as-of date blank when the minimal envelope omits it.
+
+## Optional PME diagnostics
+
+Resolve `strategy_pme_exposure` against the selected organization and sample
+portfolio. Use this dedicated, unfiltered `get_portfolio_exposure` call; the
+fixed-income `portfolio_exposure` probe cannot establish PME fixture readiness.
+Save the first response as `strategy_pme_exposure.json`, then use
+`--next-page` in place of `--resolve-args` (with the same probe ID and response
+directory). If it emits JSON arguments, call the tool again with the returned
+`cursor` and save `strategy_pme_exposure.2.json`, `.3.json`, and so on. Stop at
+the first `pme_ready: true` in returned page and row order. Use its
+`commitment_id` and the selected `portfolio_id` unchanged for both builders,
+with each builder's own diagnostic benchmark.
+
+A successful search with no eligible commitment is **not run** for both
+builder/compute pairs; invalid pages, broken pagination, and tool errors
+are failures, not evidence that no fixture exists. When a builder is
+unavailable, fails provenance validation, or has no session, record the
+builder failure (including any reason, error code, HTTP status, and request
+ID) and do not call its dependent compute. Each compute requires
+`has_sufficient_data: true`. These diagnostics do not change Core readiness.
 
 ## Expected-return provenance checks
 
@@ -63,6 +94,12 @@ Validate each saved response with:
 ```text
 python <skill>/scripts/check_contract.py <contracts.json> <probe_id> <response.json>
 ```
+
+Keep dependency responses alongside the response being checked, or supply
+`--responses-dir <response-directory>` so the checker can compare builder
+provenance to the resolved request IDs. `--next-page` reports `PASS` when a
+fixture is found, `NOT RUN` (exit 2) when coverage is exhausted without one,
+and `FAIL` (exit 1) on an error.
 
 Validate mode-specific requirements (capability-only without `response-directory`, or runtime-verified when `response-directory` is supplied) with:
 

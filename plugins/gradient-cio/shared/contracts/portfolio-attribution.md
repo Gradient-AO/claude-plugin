@@ -34,6 +34,37 @@ dates. Preserve each response's parent allocation, basis, benchmark return, and
 entity-return reconciliation rather than forcing the drill-down active return
 to equal the root active return.
 
+## Portfolio return reconciliation gate
+
+For **every** historical attribution response (root or drill-down), request
+`diagnostics` and save the original response JSON. Before drafting, run:
+
+```bash
+python "${CLAUDE_PLUGIN_ROOT}/shared/validate_attribution_evidence.py" attribution-response.json
+```
+
+The validator blocks when the absolute returned
+`portfolio_attribution_minus_entity_return` exceeds 25 bp, even if the
+benchmark reconciles or the response reports `validation.status: passed`.
+It also recognizes the named blocking reconciliation check in a connector
+error. Keep the check for the linked benchmark composite separate.
+
+On a portfolio-side mismatch, cite both the attributed portfolio return and
+the stored entity return, identify the affected scope and window, and state
+**Attribution does not reconcile**. Withhold the affected attribution headline,
+excess, allocation/selection/interaction effects, and comparisons or
+recommendations based on them, including in executive tiles and charts.
+Disclose the finding in the report's unavailable slot or return the sourced
+finding alone if the requested report cannot be produced without that lane.
+Separately sourced historical returns and unaffected lanes may still be used
+on their own bases. Never compute replacement attribution locally.
+
+Supply `--attribution-evidence attribution-response.json` to the final report
+validator for each historical attribution response whose numeric effects are
+used (repeat the option for multiple receipts). An explicit null gap does not
+establish reconciliation; follow the existing coverage and unavailable-evidence
+rules. Missing projected diagnostics must be requested, not interpreted as zero.
+
 ## Unavailability
 
 A listed but unavailable planned-tool row renders as `Not available — <availability_reason> per get_gradient_capabilities [S#]`. An exact planned-tool row absent from `get_gradient_capabilities` renders as `Not available — not listed by get_gradient_capabilities [S#]`. The section callout and executive tile subtext use the same canonical text. Missing lanes and server-derived comparisons otherwise render as typed unavailable evidence. If more than half of required report slots are unavailable, `meta.signal.level` is `insufficient`.

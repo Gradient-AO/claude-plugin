@@ -90,7 +90,7 @@ apply its specific repair levers and rerun until clean.
   Do not add **Top segment effects** bars.
 - `line` **Cumulative linked effects** from `periods[]`, with allocation,
   selection, interaction and total as separate returned series. Take the
-  `cumulative_linked_*` values from the `fields: [periods, period, coverage]`
+  `cumulative_linked_*` values from the `fields: [periods, period, coverage, diagnostics]`
   projection call in `data-map.md`; the default response omits them.
 - `heat` **Segment × month linked total effect** from
   `periods[].segments[].linked_total_effect`; place it before the segment
@@ -101,7 +101,7 @@ apply its specific repair levers and rerun until clean.
   denominator and never recalculate an effect.
 - `line` **Cumulative selection inside <largest sub-detractor>** from the
   depth-1 attribution rerun, also requested with `fields: [periods, period,
-  coverage]`. Use each returned period's cumulative selection
+  coverage, diagnostics]`. Use each returned period's cumulative selection
   value verbatim; the title contract is generic even when the example
   sub-detractor is Venture Capital.
 - Put the waterfall and `kv` **Historical reconciliation and method** beside
@@ -116,6 +116,10 @@ apply its specific repair levers and rerun until clean.
 - If the absolute benchmark delta exceeds 25 bp, add a visible
   **Benchmark reconciliation** note showing both the linked segment composite
   and policy benchmark entity returns.
+- If the portfolio return reconciliation gate blocks, replace the affected
+  historical exhibits with a sourced **Attribution does not reconcile** finding
+  showing both returned portfolio returns. Do not populate the attribution
+  headline or effect visuals for that scope.
 - State that root and depth-1 calls construct linked segment benchmark
   composites from different sibling cohorts; preserve each call's parent
   allocation and reconciliation instead of forcing the two active returns to

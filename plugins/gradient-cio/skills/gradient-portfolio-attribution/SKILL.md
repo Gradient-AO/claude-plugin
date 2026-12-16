@@ -40,13 +40,20 @@ including field-level basis, uncertainty, lineage, validation, publishing
 rights, disclosures, portfolio identity, factor mappings, and benchmark
 origin.
 
+For return context in either mode, run the shared Historical standard periods
+projection before using `standard_periods`. Use figures only from rows with
+`coverage_status: available`; preserve each other period and its missing reason.
+
 ## Shared rules
 
 - Historical attribution comes only from `get_portfolio_attribution`; governed
   ex ante attribution is labeled **user ER × current actual weights** and comes
   only from `get_portfolio_ex_ante_attribution`.
 - Add a visible benchmark-composite versus benchmark-entity reconciliation
-  note whenever `diagnostics.entity_return_reconciliation` exceeds 25 bp.
+  note whenever the returned benchmark-side gap exceeds 25 bp.
+- Before drafting either mode, run the **Portfolio return reconciliation gate**
+  from the shared attribution contract on each historical response. A blocking
+  portfolio-side gap withholds the attribution headline, effects and comparisons.
 - Keep CMA-implied ex-ante attribution unavailable until the connector exposes
   explicit `return_source`; never derive it locally.
 - Strategy Lab, expected-statistics charts, local Brinson calculations, and

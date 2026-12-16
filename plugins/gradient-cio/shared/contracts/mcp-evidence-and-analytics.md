@@ -66,6 +66,36 @@ Load the current `get_capital_market_assumptions` schema before calling it.
 - From benchmark responses, retain market-data versus simulated/derived origin, derivation metadata, validation status, currency basis/exposures, and license tier. A benchmark name alone does not establish that it is observed, validated, publishable, or an endorsed proxy.
 - Use the canonical returned sleeve-to-factor mapping. Do not infer a factor from a sleeve label. If a mapping is absent or marked proxy, disclose that fact and preserve its validation status.
 
+## Historical standard periods
+
+For `get_portfolio_historical_returns`, `standard_periods[]` is governed by each
+row's own `coverage_status`, not the overall response, section status, or the
+presence of a numeric field. Show portfolio returns, benchmark returns, excess
+returns, and risk figures only for rows whose `coverage_status` is exactly
+`available`. For other rows, keep the period label and show
+`Not available — <missing_reason>`; if the reason is an object use its message
+or code. If metadata is absent, say so. Omit those values from tiles, tables,
+rankings, comparisons, narrative, and chart marks; keep the reason in the
+nearby text or a coverage row. Do not use zero, trailing observations, another
+series, or an adjacent period to fill the gap. A benchmark comparison also
+requires the row's `policy_benchmark_coverage_status: available`.
+
+Before drafting with this section, save the original response as source
+evidence and run the shared projection against the connector data object:
+
+```text
+python "${CLAUDE_PLUGIN_ROOT}/shared/standard_periods.py" historical-returns.json
+```
+
+Use the projected rows as the only input for standard-period claims and copy
+those rows into `report.json` at `meta.standard_periods_by_source.S#` under the
+source tag for that response (for example `S3`). The report checks reject
+unguarded rows there. `null` means the section was not returned; disclose the
+source's section-level missing reason rather than inventing individual rows.
+Keep the source digest tied to the original response. This rule does not
+reclassify `calendar_years`, rolling, or `benchmark_relative` rows; apply
+their own coverage and basis metadata.
+
 ## Compatibility
 
 If the connector advertises an MCP service version below `0.11.0`, treat the expanded evidence and server-analytics contract as unavailable. Keep the relevant report sections typed unavailable or use an older explicitly documented governed result; do not recreate the missing fields locally.
