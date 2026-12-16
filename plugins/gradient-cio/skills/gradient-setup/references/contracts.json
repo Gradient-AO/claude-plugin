@@ -587,7 +587,7 @@
       "args": {
         "view": "grip_index",
         "envelope": "compact",
-        "lookbackDays": 60
+        "lookback_days": 60
       },
       "required": [
         "as_of_date",
@@ -962,9 +962,11 @@
       "set": "full",
       "tool": "check_portfolio_policy",
       "depends_on": [
+        "orgs",
         "sample_portfolio"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>"
       },
       "required": [
@@ -1379,9 +1381,11 @@
       "set": "full",
       "tool": "get_portfolio_ex_ante_attribution",
       "depends_on": [
+        "orgs",
         "sample_portfolio"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "benchmark_role": "policy",
         "parent_allocation_id": "root",
@@ -1435,9 +1439,11 @@
       "set": "full",
       "tool": "get_portfolio_ex_ante_attribution",
       "depends_on": [
+        "orgs",
         "sample_portfolio"
       ],
       "args": {
+        "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "benchmark_role": "policy",
         "parent_allocation_id": "root",
