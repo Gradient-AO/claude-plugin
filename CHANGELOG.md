@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.17.4
+- Setup accepts connector epochs 4 and 5, and documents how to preserve exact decimal money values in reports.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.3
 - Updated the setup GRIP index probe to use the connector's documented `lookback_days` argument.
 - Passed the selected organization explicitly to the setup portfolio policy and ex-ante attribution probes.

@@ -323,9 +323,10 @@ def contract_manifest():
         "every active contract tool is present in the shared catalog",
     )
     check(
-        contracts.get("version") == "2026-12-03"
+        contracts.get("version") == "2026-12-16"
         and minimum.get("minimum_service_version") == "0.12.0"
         and minimum.get("compatibility_epoch") == 4
+        and minimum.get("also_supported_compatibility_epochs") == [5]
         and set(minimum.get("required_tools", []))
         == set(minimum.get("required_response_field_paths", {}))
         and set(minimum.get("required_probe_ids", [])) <= probe_ids,
@@ -1104,6 +1105,7 @@ def contract_checker():
             "minimum_connector_contract": {
                 "minimum_service_version": "0.10.0",
                 "compatibility_epoch": 4,
+                "also_supported_compatibility_epochs": [5],
                 "required_tools": ["preview_tool", "source_tool"],
                 "required_response_field_paths": {
                     "preview_tool": ["receipt_id"],
@@ -1255,6 +1257,14 @@ def contract_checker():
             contract_path,
             capabilities_path,
         )
+        epoch_candidate_path = temp / "candidate-capabilities.json"
+        candidate = json.loads(capabilities_path.read_text(encoding="utf-8"))
+        candidate["contract_identity"]["compatibility_epoch"] = 5
+        epoch_candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
+        connector_epoch5 = run("--validate-connector", contract_path, epoch_candidate_path)
+        candidate["contract_identity"]["compatibility_epoch"] = 6
+        epoch_candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
+        connector_epoch6 = run("--validate-connector", contract_path, epoch_candidate_path)
         connector_old = run(
             "--validate-connector",
             contract_path,
@@ -1315,6 +1325,10 @@ def contract_checker():
             connector_ready.returncode == 0
             and "PASS connector" in connector_ready.stdout,
             "connector checker accepts the minimum compatible service",
+        )
+        check(
+            connector_epoch5.returncode == 0 and connector_epoch6.returncode == 1,
+            "connector checker accepts epoch 5 but rejects unknown future contracts",
         )
         check(
             connector_old.returncode == 1
