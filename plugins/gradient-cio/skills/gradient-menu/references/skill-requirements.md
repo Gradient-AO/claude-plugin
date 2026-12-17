@@ -15,10 +15,15 @@ Modules (from `list_organizations.licensed_modules` and `capabilities`): `firmFu
 `macroDesk`, `gradientSignals`, `portfolio`, `strategyLab`.
 
 Before rating any skill, validate the top-level `minimum_connector_contract` in `contracts.json`. The
-connector must advertise service version 0.12.0 or newer, compatibility epoch 4, every required tool, and a
+connector must advertise service version 0.12.0 or newer, compatibility epoch 4 or 5, every required tool, and a
 coherent `capability_access_modes` map. The contract's required probes must remain internally valid. A
 connector-contract failure is **Not ready**: stop before running skills or probes, request a connector update
 or reconnect, and do not substitute local calculations.
+
+Epoch 5 publishes monetary amounts as decimal strings in major currency units.
+Keep them as decimal values when preparing reports, using the currency declared
+by the response schema. Epoch 4 may send JSON numbers for the same fields.
+Neither representation changes a null amount into zero.
 
 Interpret access in this order: `product_entitlements` reports the commercial license,
 `capability_access_modes` reports each capability's `live`, `illustrative`, or `unavailable` access basis,

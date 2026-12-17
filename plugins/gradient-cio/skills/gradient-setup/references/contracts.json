@@ -1,8 +1,9 @@
 {
-  "version": "2026-12-03",
+  "version": "2026-12-16",
   "minimum_connector_contract": {
     "minimum_service_version": "0.12.0",
     "compatibility_epoch": 4,
+    "also_supported_compatibility_epochs": [5],
     "required_tools": [
       "build_strategy_lab_session",
       "check_portfolio_policy",

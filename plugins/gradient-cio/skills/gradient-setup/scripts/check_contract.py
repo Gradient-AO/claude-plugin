@@ -323,6 +323,13 @@ def _validate_minimum_connector_contract(contracts, probes, allowed_tools):
     epoch = contract.get("compatibility_epoch")
     if not isinstance(epoch, int) or isinstance(epoch, bool) or epoch < 1:
         errors.append("minimum_connector_contract compatibility_epoch is not a positive integer")
+    other_epochs = contract.get("also_supported_compatibility_epochs", [])
+    if (
+        not isinstance(other_epochs, list)
+        or any(type(value) is not int or type(epoch) is not int or value <= epoch for value in other_epochs)
+        or len(other_epochs) != len(set(other_epochs))
+    ):
+        errors.append("also_supported_compatibility_epochs must list unique epochs above compatibility_epoch")
     required_tools = contract.get("required_tools")
     if (
         not isinstance(required_tools, list)
@@ -571,11 +578,11 @@ def validate_connector(argv):
         return 1
     identity = capabilities.get("contract_identity", {})
     actual_epoch = identity.get("compatibility_epoch") if isinstance(identity, dict) else None
-    required_epoch = contract["compatibility_epoch"]
-    if actual_epoch != required_epoch:
+    supported_epochs = [contract["compatibility_epoch"], *contract.get("also_supported_compatibility_epochs", [])]
+    if type(actual_epoch) is not int or actual_epoch not in supported_epochs:
         print(
             "FAIL connector: compatibility epoch "
-            f"{actual_epoch!r} does not equal required {required_epoch}"
+            f"{actual_epoch!r} is not one of {supported_epochs}"
         )
         return 1
     product_entitlements = capabilities.get("product_entitlements")
