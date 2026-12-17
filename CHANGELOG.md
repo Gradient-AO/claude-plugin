@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.17.5
+- Removed the unavailable saved Strategy Lab scenario comparison from the connector catalog. Listing and loading saved scenarios still works.
+- PME reports accept server-side Strategy Lab session references. Setup probes explicitly request complete inline sessions for compatibility with older connectors.
+- Removed the unsupported public-equity peer comparison from setup checks. Single-issuer fundamentals remain available as optional research.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.4
 - Setup accepts connector epochs 4 and 5, and documents how to preserve exact decimal money values in reports.
 - Client update: `/plugin marketplace update gradientcio`

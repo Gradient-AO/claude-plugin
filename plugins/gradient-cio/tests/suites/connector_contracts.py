@@ -172,6 +172,14 @@ def health_manifest_contract():
         "the one-call health manifest excludes optional PME fixture chains",
     )
     check(
+        "get_public_equity_fundamentals" not in called_tools
+        and {
+            "tool": "get_public_equity_fundamentals",
+            "reason": "safe_fixture_not_declared",
+        } in skips,
+        "the health manifest skips issuer fundamentals without a setup fixture",
+    )
+    check(
         not mutation_tools.intersection(called_tools)
         and {
             "commit_portfolio_import",
@@ -215,7 +223,7 @@ def contract_manifest():
         set_counts
         == {
             "standard": 3,
-            "full": 33,
+            "full": 32,
             "optional": 5,
             "construction-private-markets": 1,
             "portfolio-import-governed": 11,
@@ -230,11 +238,11 @@ def contract_manifest():
         SKILL_REQUIREMENTS.read_text(encoding="utf-8").split()
     )
     check(
-        "37 active Core read calls (3 standard, 33 full, and the 1 private-markets construction probe), or 48"
+        "36 active Core read calls (3 standard, 32 full, and the 1 private-markets construction probe), or 47"
         in normalized_setup_guidance
         and "a paginated fixture lookup and up to four builder/compute calls"
         in normalized_setup_guidance
-        and "`full`: 33 additional Core reads" in normalized_contract_guidance
+        and "`full`: 32 additional Core reads" in normalized_contract_guidance
         and "`optional`: 5 private-markets PME probes"
         in normalized_contract_guidance,
         "setup probe counts are derived from the active contract manifest",
@@ -252,9 +260,9 @@ def contract_manifest():
         and public_catalog.get("source")
         == "active repo contract/probe closure for mcp.gradientcio.com"
         and public_catalog.get("scope") == "plugin_referenced_tools"
-        and len(public_tools) == 45
+        and len(public_tools) == 44
         and public_tools == sorted(set(public_tools)),
-        "shared public-tool catalog contains 45 unique active tools with explicit scope",
+        "shared public-tool catalog contains 44 unique active tools with explicit scope",
     )
     connector_surface = json.loads(
         (FIX / "connector-tool-surface.json").read_text(encoding="utf-8")
@@ -264,7 +272,7 @@ def contract_manifest():
         not surface_errors
         and connector_surface.get("service_version") == minimum.get("minimum_service_version")
         and connector_surface.get("compatibility_epoch") == minimum.get("compatibility_epoch")
-        and len(connector_surface.get("advertised_tools", [])) == 49,
+        and len(connector_surface.get("advertised_tools", [])) == 48,
         "shared public-tool catalog accounts for every advertised connector tool and explicit exclusion"
         + (f": {surface_errors}" if surface_errors else ""),
     )
@@ -335,6 +343,7 @@ def contract_manifest():
 
     removed_tools = {
         "commit_portfolio_import_bundle",
+        "compare_strategy_lab_saved_scenarios",
         "create_portfolio_import_bundle",
         "get_diligence_roster_funds",
         "get_fund_diligence_monitoring",
@@ -627,6 +636,7 @@ def contract_manifest():
         and all(
             "provenance.builder" not in probe.get("required", [])
             and "provenance.builder" not in probe.get("equals", {})
+            and probe["args"]["envelope"] == "full"
             and probe.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
             for probe in (expected_session, date_session)
         )
@@ -639,9 +649,17 @@ def contract_manifest():
     )
     check(
         by_id["cma_regime"]["args"].get("view") == "regime"
-        and by_id["portfolio_ex_ante_attribution_cma_implied"]["args"].get("return_source") == "cma_implied"
-        and by_id["public_equity_peer_comparison"]["args"].get("view") == "peer_comparison",
-        "setup probes cover CMA regime, CMA-implied attribution, and peer comparison views",
+        and by_id["portfolio_ex_ante_attribution_cma_implied"]["args"].get("return_source") == "cma_implied",
+        "setup probes cover CMA regime and CMA-implied attribution",
+    )
+    check(
+        "get_public_equity_fundamentals" not in minimum["required_tools"]
+        and all(
+            probe["tool"] != "get_public_equity_fundamentals"
+            or probe.get("args", {}).get("view") != "peer_comparison"
+            for probe in probes
+        ),
+        "setup does not require issuer fundamentals or probe equity peer comparison",
     )
 
     pme_probe_ids = {
@@ -683,6 +701,7 @@ def contract_manifest():
         and all(
             by_id[probe_id]["equals"]["status"] == "available"
             and "strategy_lab_session" in by_id[probe_id]["non_null"]
+            and by_id[probe_id]["args"]["envelope"] == "full"
             for probe_id in ("strategy_pme_builder", "strategy_pme_sensitivity_builder")
         )
         and all(
@@ -870,6 +889,7 @@ def check_strategy_demo_resolution():
         check(
             selected.returncode == 0 and json.loads(selected.stdout) == {
                 "domain": "expected-statistics",
+                "envelope": "full",
                 "organization_id": "org_example",
                 "return_series_ids": [manager_id, benchmark_id],
             },
@@ -878,30 +898,31 @@ def check_strategy_demo_resolution():
         check(
             smoke_args.returncode == 0 and json.loads(smoke_args.stdout) == {
                 "domain": "date-windows", "organization_id": "org_example",
-                "demo_set_id": "strategy_lab_core", "envelope": "minimal",
+                "demo_set_id": "strategy_lab_core", "envelope": "full",
             },
-            "builder-only date-windows smoke test uses the demo set alone and a minimal envelope",
+            "builder-only date-windows smoke test requests the complete inline demo session",
         )
         session = {"form": {"selectedRecords": [{"id": manager_id}, {"id": benchmark_id}]}}
         (directory / f"{builder}.json").write_text(
             json.dumps({"strategy_lab_session": session}), encoding="utf-8",
         )
         smoke_path = directory / f"{smoke}.json"
-        minimal_response = {
+        full_response = {
             "status": "available", "domain": "date-windows",
             "strategy_lab_session": {"form": {"selectedRecords": [{"id": manager_id}]}},
             "coverage": {"status": "available"},
             "provenance": {
+                "as_of": "2026-12-01", "source_as_of": "2026-11-30",
                 "data_scope": {"kind": "illustrative"}, "freshness": {"status": "current"},
                 "reproducibility": {"payload_digest": "sha256:example"},
             },
             "validation": {"status": "passed"},
         }
-        smoke_path.write_text(json.dumps(minimal_response), encoding="utf-8")
+        smoke_path.write_text(json.dumps(full_response), encoding="utf-8")
         smoke_validation = setup_probe_cli(CONTRACTS, smoke, smoke_path)
         check(
             smoke_validation.returncode == 0,
-            "smoke validation accepts the minimal envelope without full provenance dates",
+            "smoke validation accepts the complete inline response and its provenance",
         )
         compute_args = args(compute)
         check(

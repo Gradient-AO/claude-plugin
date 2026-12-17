@@ -36,10 +36,10 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 | Core | gradient-portfolio-lens | Portfolio Lens canvas and social copy | get_capital_market_assumptions (`portfolio_analytics`, `allocation_frontier`, `allocation_regimes`; inline weights only) | get_macro_signals, get_cma_consensus_check, list_assumption_sets | research |
 | Core | gradient-signal-spotlight | Signal Spotlight canvas and social copy | get_macro_signals | get_macro_conditions, get_macro_calendar | gradientSignals |
 | Core | gradient-tactical-dashboard | Tactical Dashboard canvas and social copy | get_macro_signals, get_capital_market_assumptions | get_the_read, get_macro_conditions, get_macro_calendar, get_regional_research | gradientSignals, research |
-| Core | gradient-ask-gradient | Ask Gradient canvas and social copy | get_macro_signals, get_capital_market_assumptions | check_portfolio_policy, get_portfolio_exposure, get_the_read, get_macro_conditions, get_macro_calendar, get_regional_research, get_public_equity_fundamentals, get_public_equity_filing_evidence | gradientSignals, research |
+| Core | gradient-ask-gradient | Ask Gradient canvas and social copy | get_macro_signals, get_capital_market_assumptions | check_portfolio_policy, get_portfolio_exposure, get_the_read, get_macro_conditions, get_macro_calendar, get_regional_research, get_public_equity_fundamentals (single-issuer research only), get_public_equity_filing_evidence | gradientSignals, research |
 | Core | gradient-portfolio-review | Brief or comprehensive portfolio review PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns | get_portfolio_attribution, get_benchmarks, get_macro_signals, get_capital_market_assumptions, list_assumption_sets | portfolio |
 | Core | gradient-portfolio-attribution | Single or compare-lanes attribution PDF | list_portfolios, get_portfolio_structure, get_portfolio_historical_returns, get_portfolio_attribution, get_portfolio_ex_ante_attribution | get_benchmarks, list_assumption_sets | portfolio |
-| Core | gradient-allocation-study | Total-plan or sleeve allocation study | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | get_private_markets_holdings, get_cma_consensus_check, list_assumption_sets, run_strategy_lab_simulation, run_strategy_lab_expected_statistics, run_strategy_lab_diversification, get_strategy_lab_saved_scenarios, compare_strategy_lab_saved_scenarios, save_strategy_lab_scenario | portfolio, research |
+| Core | gradient-allocation-study | Total-plan or sleeve allocation study | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | get_private_markets_holdings, get_cma_consensus_check, list_assumption_sets, run_strategy_lab_simulation, run_strategy_lab_expected_statistics, run_strategy_lab_diversification, get_strategy_lab_saved_scenarios, save_strategy_lab_scenario | portfolio, research |
 | Core | gradient-liquidity-pacing | 6–10 page liquidity and pacing PDF | check_portfolio_policy, get_portfolio_exposure, get_private_markets_holdings, get_capital_market_assumptions | — | portfolio |
 | Core | gradient-decision-ic-memo | IC memo PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | Strategy Lab supplement (`get_return_series`, `run_strategy_lab_expected_statistics`, `run_strategy_lab_relative_return`, `run_strategy_lab_date_window_robustness`, `analyze_strategy_lab_compare`); missing makes the memo Partial | portfolio, research |
 | Blocked | gradient-manager-evaluation | Single, fit or named-manager comparison PDF | — | — | Product limitation: eligible live manager return-series discovery unavailable (`manager_return_series_discovery_unavailable`); known-ID point reads and analytics do not prove complete readiness |
@@ -51,6 +51,9 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 | Paused | gradient-odd-report | ODD report | — | — | Operational diligence on hold (`manager_diligence_product_hold`) |
 | Paused | gradient-odd-ddq-reconcile | DDQ reconciliation | — | — | Operational diligence on hold (`manager_diligence_product_hold`) |
 | Paused | gradient-odd-manager-monitor | Monitoring digest | — | — | Operational diligence on hold (`manager_diligence_product_hold`) |
+
+Public-equity peer comparison is not supported. Single-issuer fundamentals are
+optional for Ask Gradient and are not part of the setup readiness probes.
 
 ## MCP evidence and analytics expansion
 
@@ -132,7 +135,9 @@ builder unavailability must retain its own reason. A probe that stops at an
 unavailable builder does not verify a usable PME result. The live
 `build_strategy_lab_session` PME path is strict: send
 `domain: "private-markets-pme"` with `portfolio_id`, `commitment_id`, and `benchmark_id`; do not substitute
-`demo_set_id` or `return_series_ids`. Each `run_strategy_lab_private_markets_pme` result must preserve
+`demo_set_id` or `return_series_ids`. Setup probes request `envelope: "full"` where they assert or replay an
+inline `strategy_lab_session`, so the probes work with both inline and reference-capable connectors.
+Each `run_strategy_lab_private_markets_pme` result must preserve
 `cash_flow_series`, `multiples_series`, `pme_series`, and `irr_series`, including each series' `status`,
 `date_basis`, `currency`, `method`, `payload_digest`, and `points`. Benchmark comparisons must preserve
 `benchmark_window_return`.

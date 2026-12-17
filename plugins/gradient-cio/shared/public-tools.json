@@ -7,7 +7,6 @@
     "build_strategy_lab_session",
     "check_portfolio_policy",
     "commit_portfolio_import",
-    "compare_strategy_lab_saved_scenarios",
     "confirm_portfolio_import_mappings",
     "get_benchmarks",
     "get_capital_market_assumptions",
