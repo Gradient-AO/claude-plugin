@@ -83,6 +83,12 @@ def check_setup_organization_selection():
             single.returncode == 0 and json.loads(single.stdout)["organization_id"] == first["id"],
             "setup uses the sole returned organization",
         )
+        page = {"total_count": 1, "sort_order": "organization_name_asc_organization_id_asc"}
+        response = {"organizations": [{**first, "licensed_modules": []}]}
+        for paging_fields in (page, {"pagination": page}):
+            org_path.write_text(json.dumps({**response, **paging_fields}), encoding="utf-8")
+            validated = setup_probe_cli(CONTRACTS, "orgs", org_path)
+            check(validated.returncode == 0, f"setup validates source pagination: {validated.stdout}")
 
 
 def reconcile_connector_tool_surface(public_tools, surface):
@@ -334,7 +340,7 @@ def contract_manifest():
         contracts.get("version") == "2026-12-16"
         and minimum.get("minimum_service_version") == "0.12.0"
         and minimum.get("compatibility_epoch") == 4
-        and minimum.get("also_supported_compatibility_epochs") == [5]
+        and minimum.get("also_supported_compatibility_epochs") == [5, 6]
         and set(minimum.get("required_tools", []))
         == set(minimum.get("required_response_field_paths", {}))
         and set(minimum.get("required_probe_ids", [])) <= probe_ids,

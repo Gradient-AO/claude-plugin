@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.17.7
+- Document `gripScore` as the published GRIP reading across connector views and `gssAbsolute` as the separate absolute reading, with both definitions in the metric glossary.
+- Client update: `/plugin marketplace update gradientcio`
+
+## 6.17.6
+- Portfolio review and setup now read ownership-weight rows from `ownership_weights` only.
+- Updated list workflows and setup probes for connector epoch 6: source cursors live in `pagination`, separate from delivery continuations. Setup still accepts epochs 4 and 5.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.5
 - Removed the unavailable saved Strategy Lab scenario comparison from the connector catalog. Listing and loading saved scenarios still works.
 - PME reports accept server-side Strategy Lab session references. Setup probes explicitly request complete inline sessions for compatibility with older connectors.

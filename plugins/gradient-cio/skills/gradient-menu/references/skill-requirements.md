@@ -15,12 +15,12 @@ Modules (from `list_organizations.licensed_modules` and `capabilities`): `firmFu
 `macroDesk`, `gradientSignals`, `portfolio`, `strategyLab`.
 
 Before rating any skill, validate the top-level `minimum_connector_contract` in `contracts.json`. The
-connector must advertise service version 0.12.0 or newer, compatibility epoch 4 or 5, every required tool, and a
+connector must advertise service version 0.12.0 or newer, compatibility epoch 4, 5, or 6, every required tool, and a
 coherent `capability_access_modes` map. The contract's required probes must remain internally valid. A
 connector-contract failure is **Not ready**: stop before running skills or probes, request a connector update
 or reconnect, and do not substitute local calculations.
 
-Epoch 5 publishes monetary amounts as decimal strings in major currency units.
+Epochs 5 and 6 publish monetary amounts as decimal strings in major currency units.
 Keep them as decimal values when preparing reports, using the currency declared
 by the response schema. Epoch 4 may send JSON numbers for the same fields.
 Neither representation changes a null amount into zero.
@@ -64,9 +64,17 @@ vintage; request-time `as_of` and `retrieved_at` are not freshness evidence.
 Compare Sharpe, active return, tracking error, and drawdown values across tools
 only when their `metric_glossary.version`, metric ID, frequency, annualization,
 benchmark/risk-free basis, and sign convention agree; read
-`gradient://contracts/metric-glossary` for the canonical definitions. For list responses,
-preserve `pagination.has_more`, `next_cursor`, `total_count`, and `sort_order`;
-never infer continuation from the returned row count.
+`gradient://contracts/metric-glossary` for the canonical definitions. For GRIP,
+`gripScore` is the published stance reading and `gssAbsolute` is the distinct
+parametric reading. For list responses,
+preserve `pagination` and pass `pagination.next_cursor` as `cursor` after finishing
+the current source page's delivery continuations (`truncation.cursor`). Older
+connectors may still return native list cursors at the top level. Never infer
+continuation from the returned row count.
+
+The portfolio ownership probe reads `get_portfolio_structure` with
+`view: ownership_weights`. `ownership_weights` is the canonical row list;
+do not require or count nested copies. The view still uses `next_cursor`.
 
 Service version 0.11.0 adds response-semantics v2 field metadata to governed
 responses. Portfolio Analytics skills must preserve each field's basis,

@@ -3,7 +3,7 @@
   "minimum_connector_contract": {
     "minimum_service_version": "0.12.0",
     "compatibility_epoch": 4,
-    "also_supported_compatibility_epochs": [5],
+    "also_supported_compatibility_epochs": [5, 6],
     "required_tools": [
       "build_strategy_lab_session",
       "check_portfolio_policy",
@@ -188,16 +188,16 @@
       "list_organizations": [
         "organizations[0].id",
         "organizations[0].licensed_modules",
-        "total_count",
-        "sort_order"
+        "pagination.total_count",
+        "pagination.sort_order"
       ],
       "list_portfolios": [
         "portfolios[0].portfolio_id",
         "portfolios[0].canonical_default",
-        "total_count",
-        "has_more",
-        "next_cursor",
-        "sort_order"
+        "pagination.total_count",
+        "pagination.has_more",
+        "pagination.next_cursor",
+        "pagination.sort_order"
       ],
       "run_strategy_lab_expected_statistics": [
         "domain",
@@ -337,8 +337,8 @@
       "required": [
         "organizations[0].id",
         "organizations[0].licensed_modules",
-        "total_count",
-        "sort_order"
+        "pagination.total_count",
+        "pagination.sort_order"
       ],
       "envelope": false
     },
@@ -430,10 +430,10 @@
         "portfolios[0].record_kind",
         "portfolios[0].base_currency",
         "portfolios[0].canonical_default",
-        "total_count",
-        "has_more",
-        "next_cursor",
-        "sort_order"
+        "pagination.total_count",
+        "pagination.has_more",
+        "pagination.next_cursor",
+        "pagination.sort_order"
       ],
       "equals": {
         "portfolios[0].record_kind": "example",
@@ -1032,7 +1032,6 @@
         "portfolio.record_kind",
         "selection.selection_basis",
         "ownership_weights",
-        "by_owner",
         "owner_count",
         "coverage.status"
       ]
@@ -2054,13 +2053,13 @@
       "args": {},
       "required": [
         "runs",
-        "next_cursor"
+        "pagination.next_cursor"
       ],
       "schema_driven": true,
       "external_prerequisites": [
         "verified organization",
         "selected portfolio when filtering history",
-        "follow next_cursor until null"
+        "follow pagination.next_cursor until null"
       ],
       "envelope": false
     }

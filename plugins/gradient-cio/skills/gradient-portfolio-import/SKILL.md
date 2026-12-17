@@ -144,7 +144,8 @@ the source was not modified and no record was deleted by omission.
 ## 6. Optional history
 
 For history, call `list_portfolio_import_runs` and follow
-`next_cursor` until complete. Preserve lineage, status, counts, three digests,
+`pagination.next_cursor` as `cursor` until complete (older connectors return
+`next_cursor` at the top level). Preserve lineage, status, counts, three digests,
 and commit/rollback times. History never authorizes rollback. The retired
 standalone run-rollback tool is not part of this single-session workflow; do
 not substitute the bundle rollback lifecycle for one committed run.

@@ -664,6 +664,17 @@ def _validate_probe_response(contracts, probe, resp, responses_dir=None):
         request_id = e.get("request_id") or resp.get("request_id")
         suffix = f" request_id={request_id}" if request_id else ""
         return False, f"FAIL {pid}: error {e.get('code')} http {e.get('http_status')}{suffix}"
+    if (
+        probe["tool"] in {"list_organizations", "list_portfolios", "list_portfolio_import_runs"}
+        and get(resp, "pagination") is MISSING
+        and isinstance(resp, dict)
+    ):
+        # Epochs 4 and 5 put these source paging fields at the top level.
+        resp = {
+            **resp,
+            "pagination": {field: resp[field] for field in ("total_count", "sort_order", "has_more", "next_cursor")
+                           if field in resp},
+        }
     if probe["tool"] == "build_strategy_lab_session" and probe.get("args", {}).get("domain") == "private-markets-pme":
         if get(resp, "status") == "unavailable":
             details = ", ".join(
