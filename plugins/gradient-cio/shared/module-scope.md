@@ -109,17 +109,18 @@ For live selected-series analysis:
    in the selected organization). For benchmark-relative domains, also supply the
    domain-specific benchmark input from the loaded schema. Never include a `portfolio_id`
    for selected-series domains; there is no saved-portfolio bridge.
-3. Check `status`, coverage, and the input IDs/provenance. Only run the matching
-   `run_strategy_lab_*` tool with the unchanged returned `strategy_lab_session` when the
-   selected inputs are usable. Do not send `return_series_ids` with the session or
-   substitute a demo if a live series is unavailable.
+3. Check `status`, coverage, and the input IDs/provenance. When the selected inputs
+   are usable, pass the returned `strategy_lab_session_ref` to the matching
+   `run_strategy_lab_*` tool in the same organization. If the evaluator does not
+   advertise references, build with `envelope: "full"`. Pass any complete inline
+   `strategy_lab_session` unchanged. Do not send `return_series_ids` with a
+   reference or session, or substitute a demo if a live series is unavailable.
 
 For illustrative analysis, discover the named `strategy_lab_core` demo set through
 `get_benchmarks`. For a selected-series computation, pass the advertised `series_id`
-values as `return_series_ids` and keep the returned `strategy_lab_session` unchanged
-for compute. For a separate builder-only smoke test, pass the advertised `demo_set_id`
-alone; use `envelope: "minimal"` when the installed schema supports it and do not use
-that reduced session for compute. Never send `demo_set_id` and `return_series_ids`
+values as `return_series_ids`. For a separate builder-only smoke test, pass the advertised `demo_set_id`
+alone; use `envelope: "minimal"` when the installed schema supports it. A legacy
+connector's minimal inline response may not be usable for compute. Never send `demo_set_id` and `return_series_ids`
 together. Do not present those results as organization-owned series. Never describe Strategy Lab results as portfolio
 holdings, policy compliance, or realized portfolio performance. Preserve series labels,
 identifiers, source basis and observation dates; a response retrieval date is not a series

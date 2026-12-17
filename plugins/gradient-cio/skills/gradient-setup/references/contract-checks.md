@@ -7,7 +7,7 @@ catalog at `${CLAUDE_PLUGIN_ROOT}/shared/public-tools.json`.
 ## Probe sets
 
 - `standard`: 3 Core readiness reads.
-- `full`: 33 additional Core reads.
+- `full`: 32 additional Core reads.
 - `optional`: 5 private-markets PME probes (one paginated fixture lookup and
   two builder/compute pairs), outside minimum readiness and not run by default.
 - `construction-private-markets`: 1 mode-specific holdings read.

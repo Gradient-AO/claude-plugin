@@ -8,7 +8,6 @@
     "check_portfolio_policy",
     "commit_portfolio_import",
     "commit_portfolio_import_bundle",
-    "compare_strategy_lab_saved_scenarios",
     "confirm_portfolio_import_mappings",
     "create_portfolio_import_bundle",
     "get_benchmarks",

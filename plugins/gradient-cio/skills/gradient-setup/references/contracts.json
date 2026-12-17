@@ -17,7 +17,6 @@
       "get_portfolio_historical_returns",
       "get_portfolio_structure",
       "get_private_markets_holdings",
-      "get_public_equity_fundamentals",
       "list_organizations",
       "list_portfolios",
       "run_strategy_lab_expected_statistics"
@@ -186,12 +185,6 @@
         "sort_order",
         "methodology"
       ],
-      "get_public_equity_fundamentals": [
-        "status",
-        "issuer.symbol",
-        "peers",
-        "peer_metric_context"
-      ],
       "list_organizations": [
         "organizations[0].id",
         "organizations[0].licensed_modules",
@@ -242,7 +235,6 @@
       "cma_portfolio_analytics",
       "cma_allocation_frontier",
       "cma_allocation_regimes",
-      "public_equity_peer_comparison",
       "strategy_benchmarks",
       "strategy_expected_statistics_session",
       "strategy_expected_statistics",
@@ -1499,30 +1491,6 @@
       }
     },
     {
-      "id": "public_equity_peer_comparison",
-      "set": "full",
-      "tool": "get_public_equity_fundamentals",
-      "args": {
-        "view": "peer_comparison",
-        "symbol": "AAPL",
-        "peer_set": [
-          "MSFT",
-          "GOOGL"
-        ],
-        "research_depth": "quick",
-        "filing_periods": 1
-      },
-      "required": [
-        "status",
-        "issuer.symbol",
-        "peers",
-        "peer_metric_context"
-      ],
-      "equals": {
-        "issuer.symbol": "AAPL"
-      }
-    },
-    {
       "id": "strategy_benchmarks",
       "set": "full",
       "tool": "get_benchmarks",
@@ -1563,6 +1531,7 @@
       ],
       "args": {
         "domain": "expected-statistics",
+        "envelope": "full",
         "organization_id": "<orgs:selected_organization.id>",
         "return_series_ids": [
           "<strategy_benchmarks:demo_set.manager_fund_series[0].series_id>",
@@ -1652,6 +1621,7 @@
       ],
       "args": {
         "domain": "private-markets-pme",
+        "envelope": "full",
         "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "commitment_id": "<strategy_pme_exposure:selected_commitment_id>",
@@ -1753,6 +1723,7 @@
       ],
       "args": {
         "domain": "private-markets-pme",
+        "envelope": "full",
         "organization_id": "<orgs:selected_organization.id>",
         "portfolio_id": "<sample_portfolio:portfolios[0].portfolio_id>",
         "commitment_id": "<strategy_pme_exposure:selected_commitment_id>",
@@ -1855,9 +1826,8 @@
         "domain": "date-windows",
         "organization_id": "<orgs:selected_organization.id>",
         "demo_set_id": "<strategy_benchmarks:demo_set.demo_set_id>",
-        "envelope": "minimal"
+        "envelope": "full"
       },
-      "envelope": false,
       "required": [
         "status",
         "domain",
