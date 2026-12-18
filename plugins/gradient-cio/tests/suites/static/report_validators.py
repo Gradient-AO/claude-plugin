@@ -50,20 +50,20 @@ def private_markets_pme_contract_checks():
     rows_by_tag = {row[0]: row for row in source_rows}
     check(
         handoff["return_series"] == []
-        and evidence["S6"]["tool"] == "run_strategy_lab_private_markets_pme"
+        and evidence["S6"]["tool"] == "get_strategy_lab_private_markets_pme"
         and evidence["S6"]["status"] == "ok"
-        and evidence["S7"]["tool"] == "run_strategy_lab_private_markets_pme"
+        and evidence["S7"]["tool"] == "get_strategy_lab_private_markets_pme"
         and evidence["S7"]["status"] == "ok"
         and document["meta"]["evidence_flags"]["cash_flow_series_returned"]
         is True,
         "PME fixture carries two typed results and cash-flow series coverage",
     )
     check(
-        rows_by_tag["S5"][3] == "build_strategy_lab_session"
+        rows_by_tag["S5"][3] == "get_strategy_lab_session"
         and "benchmark_id=b0000000-0000-0000-0000-000000000001"
         in rows_by_tag["S5"][4]
-        and rows_by_tag["S6"][3] == "run_strategy_lab_private_markets_pme"
-        and rows_by_tag["S7"][3] == "run_strategy_lab_private_markets_pme"
+        and rows_by_tag["S6"][3] == "get_strategy_lab_private_markets_pme"
+        and rows_by_tag["S7"][3] == "get_strategy_lab_private_markets_pme"
         and "benchmark_id=b0000000-0000-0000-0000-000000000002"
         in rows_by_tag["S7"][4]
         and rows_by_tag["S7"][8]

@@ -35,11 +35,11 @@
       "state": "complete"
     },
     "capability_gate": {
-      "simulate_portfolio_attribution": {
+      "get_simulated_portfolio_attribution": {
         "contract": "planned_conditional",
         "status": "available"
       },
-      "compare_portfolio_attribution": {
+      "get_portfolio_attribution_comparison": {
         "contract": "planned_conditional",
         "status": "available"
       }

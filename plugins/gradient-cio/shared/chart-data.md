@@ -34,7 +34,7 @@ Do not recompute this metric from returned rows, which may be truncated. Commitm
 provide target-band Portfolio Drift.
 
 Use governed Portfolio Analytics policy / CMA evidence for saved-portfolio forward assumptions, or
-`run_strategy_lab_expected_statistics` for a separately selected Strategy Lab return-series session. Never
+`get_strategy_lab_expected_statistics` for a separately selected Strategy Lab return-series session. Never
 present Strategy Lab output as saved-portfolio analytics.
 
 To render a returned chart item, put it into the report unchanged:

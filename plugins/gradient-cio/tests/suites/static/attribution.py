@@ -226,8 +226,8 @@ def attribution_compare_contract_checks():
     fallback_capabilities = fallback["meta"]["capability_gate"]
     check(
         set(fallback_capabilities) == {
-            "simulate_portfolio_attribution",
-            "compare_portfolio_attribution",
+            "get_simulated_portfolio_attribution",
+            "get_portfolio_attribution_comparison",
         }
         and all(
             row == {
@@ -398,7 +398,7 @@ def attribution_compare_contract_checks():
         "absent capability still uses listed-row reason",
         "fallback",
         lambda value: value["meta"]["capability_gate"].pop(
-            "simulate_portfolio_attribution"
+            "get_simulated_portfolio_attribution"
         ),
     )
     mutate(
@@ -726,7 +726,7 @@ def attribution_compare_contract_checks():
 
     absent_capability = json.loads(json.dumps(fallback))
     absent_capability["meta"]["capability_gate"].pop(
-        "simulate_portfolio_attribution"
+        "get_simulated_portfolio_attribution"
     )
     absent_capability["executive"]["tiles"][2]["sub"] = (
         "Not available — not listed by get_gradient_capabilities [S1]"

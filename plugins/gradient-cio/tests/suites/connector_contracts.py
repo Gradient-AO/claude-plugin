@@ -168,7 +168,7 @@ def health_manifest_contract():
         "health manifest calls each safe tool at most once",
     )
     check(
-        "run_strategy_lab_private_markets_pme" not in called_tools,
+        "get_strategy_lab_private_markets_pme" not in called_tools,
         "the one-call health manifest excludes optional PME fixture chains",
     )
     check(
@@ -260,9 +260,9 @@ def contract_manifest():
         and public_catalog.get("source")
         == "active repo contract/probe closure for mcp.gradientcio.com"
         and public_catalog.get("scope") == "plugin_referenced_tools"
-        and len(public_tools) == 44
+        and len(public_tools) == 52
         and public_tools == sorted(set(public_tools)),
-        "shared public-tool catalog contains 44 unique active tools with explicit scope",
+        "shared public-tool catalog contains 52 unique active tools with explicit scope",
     )
     connector_surface = json.loads(
         (FIX / "connector-tool-surface.json").read_text(encoding="utf-8")
@@ -272,7 +272,7 @@ def contract_manifest():
         not surface_errors
         and connector_surface.get("service_version") == minimum.get("minimum_service_version")
         and connector_surface.get("compatibility_epoch") == minimum.get("compatibility_epoch")
-        and len(connector_surface.get("advertised_tools", [])) == 48,
+        and len(connector_surface.get("advertised_tools", [])) == 56,
         "shared public-tool catalog accounts for every advertised connector tool and explicit exclusion"
         + (f": {surface_errors}" if surface_errors else ""),
     )
@@ -414,8 +414,8 @@ def contract_manifest():
             "list_portfolios",
             "get_portfolio_exposure",
             "get_benchmarks",
-            "build_strategy_lab_session",
-            "run_strategy_lab_private_markets_pme",
+            "get_strategy_lab_session",
+            "get_strategy_lab_private_markets_pme",
         ]
         and pme_mode.get("required_probe_ids")
         == [
@@ -442,7 +442,7 @@ def contract_manifest():
         and "all eleven required tools" in requirements
         and "all twelve required tools" not in requirements
         and "| Core | gradient-idd-private-markets-pme" in requirements
-        and "run_strategy_lab_private_markets_pme" in requirements
+        and "get_strategy_lab_private_markets_pme" in requirements
         and "desmoothed_economic" not in requirements
         and "reported_smoothed" not in requirements
         and all(tool not in contract_guidance for tool in removed_tools),
@@ -626,7 +626,7 @@ def contract_manifest():
     )
 
     build_paths = set(
-        minimum["required_response_field_paths"]["build_strategy_lab_session"]
+        minimum["required_response_field_paths"]["get_strategy_lab_session"]
     )
     expected_session = by_id["strategy_expected_statistics_session"]
     expected_stats = by_id["strategy_expected_statistics"]
@@ -691,9 +691,9 @@ def contract_manifest():
     check(
         all(by_id[probe_id].get("set") == "optional" for probe_id in pme_probe_ids)
         and pme_probe_ids.isdisjoint(minimum_probe_ids)
-        and "run_strategy_lab_private_markets_pme"
+        and "get_strategy_lab_private_markets_pme"
         not in minimum.get("required_tools", [])
-        and "run_strategy_lab_private_markets_pme"
+        and "get_strategy_lab_private_markets_pme"
         not in minimum.get("required_response_field_paths", {})
         and by_id["strategy_pme"]["depends_on"] == ["strategy_pme_builder"]
         and by_id["strategy_pme_sensitivity"]["depends_on"]

@@ -122,12 +122,12 @@ def source_hygiene_checks(allow_branded):
         )
     ]
     check(
-        "simulate_portfolio_attribution" in planned_tools
+        "get_simulated_portfolio_attribution" in planned_tools
         and stale_simulation_name not in planned_tools
         and set(planned_scope) == planned_tools
         and not stale_simulation_hits,
         "planned attribution simulation uses canonical "
-        "simulate_portfolio_attribution name"
+        "get_simulated_portfolio_attribution name"
         + (f": {stale_simulation_hits}" if stale_simulation_hits else ""),
     )
     tool_pattern = re.compile(

@@ -197,7 +197,7 @@ fields, and never compare or conflate the two excess values.
 | Macro regime | `get_macro_signals`; `view: gradient_signal`, plus `view: regime_state` when available | Preserve GRIP availability/degradation reasons and returned regime status; context only, never a forecast |
 | Crowding context | `get_macro_signals`; `view: hedge_fund_crowding` | Market context only; never infer the selected managers' positions |
 | Equity look-through | `get_portfolio_exposure`; `include: [lookthrough_13f]`, selected `portfolio_id` | Optional; long-only US-listed subset with lag, short-book and FX caveats |
-| Selected-series diagnostics | `build_strategy_lab_session` with selected `return_series_ids`, then a supported `run_strategy_lab_*` tool with the returned `strategy_lab_session_ref` or complete inline `strategy_lab_session` | Selected-series sandbox; never pass a Portfolio Analytics ID |
+| Selected-series diagnostics | `get_strategy_lab_session` with selected `return_series_ids`, then a supported `get_strategy_lab_*` tool with the returned `strategy_lab_session_ref` or complete inline `strategy_lab_session` | Selected-series sandbox; never pass a Portfolio Analytics ID |
 | User documents | IPS, mandate, liquidity schedule, manager report or transition plan | Tag as user documents with date and scope |
 
 ## Fallbacks
@@ -353,7 +353,7 @@ fields, and never compare or conflate the two excess values.
 |---|---|---|
 | Macro regime | `get_macro_signals`; `view: gradient_signal`, plus `view: regime_state` when available | Preserve GRIP availability/degradation reasons and returned regime status; context only, never a forecast |
 | Commodity positioning | `get_macro_signals`; `view: cftc_positioning` | Context only; not a portfolio exposure or expected-return source |
-| Selected-series diagnostics | `build_strategy_lab_session` with selected `return_series_ids`, then a supported `run_strategy_lab_*` tool with the returned `strategy_lab_session_ref` or complete inline `strategy_lab_session` | Selected-series sandbox; never pass a Portfolio Analytics ID |
+| Selected-series diagnostics | `get_strategy_lab_session` with selected `return_series_ids`, then a supported `get_strategy_lab_*` tool with the returned `strategy_lab_session_ref` or complete inline `strategy_lab_session` | Selected-series sandbox; never pass a Portfolio Analytics ID |
 | User documents | IPS, real-assets taxonomy, commodity mandate, linker benchmark, appraisal or pacing plan | Tag as user documents with date and scope |
 
 ## Fallbacks

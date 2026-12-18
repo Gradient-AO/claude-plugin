@@ -12,7 +12,7 @@ Manager and portfolio attribution workflows need a server-returned canonical mat
 
 Some manager workflows do not receive complete capture, correlation, risk-contribution or rolling statistics from live governed tools. Missing statistics render as typed unavailable evidence; the plugin does not derive them.
 
-### `simulate_portfolio_attribution`
+### `get_simulated_portfolio_attribution`
 
 Planned capability. Expected input contract:
 
@@ -28,9 +28,9 @@ Expected output contract:
 - allocation, selection, interaction and supported factor effects;
 - uncertainty, residual, diagnostics, coverage and provenance.
 
-The plugin calls this tool only when `get_gradient_capabilities` lists the exact `simulate_portfolio_attribution` row as available. When the row is absent, the report renders `Not available — not listed by get_gradient_capabilities` and cites that capability response.
+The plugin calls this tool only when `get_gradient_capabilities` lists the exact `get_simulated_portfolio_attribution` row as available. When the row is absent, the report renders `Not available — not listed by get_gradient_capabilities` and cites that capability response.
 
-### `compare_portfolio_attribution`
+### `get_portfolio_attribution_comparison`
 
 Planned capability. Expected input contract:
 
