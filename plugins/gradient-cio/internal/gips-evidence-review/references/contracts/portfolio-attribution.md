@@ -4,8 +4,8 @@
 
 - Historical attribution comes only from `get_portfolio_attribution`.
 - Ex ante attribution comes only from `get_portfolio_ex_ante_attribution`.
-- Simulated attribution comes only from `simulate_portfolio_attribution`, and only when `get_gradient_capabilities` lists that exact tool as available.
-- Cross-lane server metrics come only from `compare_portfolio_attribution`, and only when capabilities list that exact tool as available.
+- Simulated attribution comes only from `get_simulated_portfolio_attribution`, and only when `get_gradient_capabilities` lists that exact tool as available.
+- Cross-lane server metrics come only from `get_portfolio_attribution_comparison`, and only when capabilities list that exact tool as available.
 
 Strategy Lab, chart packs, historical return points, locally calculated Brinson effects and projected return/risk decomposition never substitute for an attribution lane.
 
@@ -19,7 +19,7 @@ When the comparison tool is unavailable, fallback comparison is limited to:
 - classifying the sign of returned effects;
 - ordering already-returned effects within each lane.
 
-Fallback mode must not calculate lane differences, concentration, persistence, overlap, reconciliation or any other derived metric. It must not describe a lane as improving or deteriorating. “Sources that persist” is unavailable unless returned by `compare_portfolio_attribution`.
+Fallback mode must not calculate lane differences, concentration, persistence, overlap, reconciliation or any other derived metric. It must not describe a lane as improving or deteriorating. “Sources that persist” is unavailable unless returned by `get_portfolio_attribution_comparison`.
 
 ## Unavailability
 

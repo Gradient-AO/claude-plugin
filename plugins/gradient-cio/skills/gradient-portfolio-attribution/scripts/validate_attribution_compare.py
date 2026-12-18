@@ -51,8 +51,8 @@ VISUALS = frozenset(
 )
 ABSENT_CAPABILITY_TEXT = "Not available — not listed by get_gradient_capabilities"
 CAPABILITY_TOOLS = {
-    "simulation": "simulate_portfolio_attribution",
-    "comparison": "compare_portfolio_attribution",
+    "simulation": "get_simulated_portfolio_attribution",
+    "comparison": "get_portfolio_attribution_comparison",
 }
 VISUAL_CONTRACTS = {
     "Executive Comparison": (
@@ -1212,8 +1212,8 @@ def validate(document: JsonValue) -> list[str]:
                 )
         appendix_text = "\n".join(collect_strings(appendix or {}))
         for planned_tool in (
-            "simulate_portfolio_attribution",
-            "compare_portfolio_attribution",
+            "get_simulated_portfolio_attribution",
+            "get_portfolio_attribution_comparison",
         ):
             if planned_tool in appendix_text:
                 errors.append(

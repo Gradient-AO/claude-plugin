@@ -104,14 +104,14 @@ For live selected-series analysis:
    the exact saved series ID from the user's Strategy Lab workspace. Do not treat a
    commitment read, a benchmark ID, a name match, or the demo set as discovery of the
    organization's imported returns.
-2. Select an authorized Strategy Lab `series_id`, then call `build_strategy_lab_session`
+2. Select an authorized Strategy Lab `series_id`, then call `get_strategy_lab_session`
    (for example `{"domain":"expected-statistics","return_series_ids":["<selected Strategy Lab series ID>"]}`
    in the selected organization). For benchmark-relative domains, also supply the
    domain-specific benchmark input from the loaded schema. Never include a `portfolio_id`
    for selected-series domains; there is no saved-portfolio bridge.
 3. Check `status`, coverage, and the input IDs/provenance. When the selected inputs
    are usable, pass the returned `strategy_lab_session_ref` to the matching
-   `run_strategy_lab_*` tool in the same organization. If the evaluator does not
+   `get_strategy_lab_*` tool in the same organization. If the evaluator does not
    advertise references, build with `envelope: "full"`. Pass any complete inline
    `strategy_lab_session` unchanged. Do not send `return_series_ids` with a
    reference or session, or substitute a demo if a live series is unavailable.

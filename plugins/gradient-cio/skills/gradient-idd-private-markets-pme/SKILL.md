@@ -49,7 +49,7 @@ Follow the tool order and source roles in `references/data-map.md`:
    do not say there are no cash flows unless that is what the evidence says.
    Do not build a hollow report.
 4. Query `get_benchmarks` with `view: "catalog"` for one primary candidate using the smallest bounded query practical: apply returned mandate classifications as exact supported filters, set a small `limit`, and widen or page only until one suitable primary is identified. Do not page the full catalog pre-emptively. Use only returned identity and classification fields. For private credit, prefer a returned suitable leveraged-loan or high-yield candidate; never invent or force one.
-5. Call `build_strategy_lab_session` for that primary benchmark with exactly:
+5. Call `get_strategy_lab_session` for that primary benchmark with exactly:
 
 ```json
 {
@@ -62,12 +62,12 @@ Follow the tool order and source roles in `references/data-map.md`:
 }
 ```
 
-Omit absent optional date bounds. If the evaluator's advertised input schema does not include `strategy_lab_session_ref`, add `envelope: "full"` to the builder request so older connectors return a complete inline session. Inspect the builder's `status`, `coverage`, `unavailable_reason`, `error_code`, `request_id`, and provenance IDs. If returned, `pme_commitment_discovery` identifies other commitments with readable cash flows, not confirmed benchmark overlap; use it to explain the prerequisite, never to silently change the selection. Run `run_strategy_lab_private_markets_pme` only when `status` is `available` and the builder returned a `strategy_lab_session_ref` or a complete `strategy_lab_session`. Pass the reference if present, otherwise the complete session unchanged, using the same organization. If the primary builder is unavailable, or the primary run returns no usable PME evidence, stop with the canonical chat-only response after **1 builder path**. A benchmark-coverage failure after readiness is not a cash-flow, licensing, or product-hold failure.
+Omit absent optional date bounds. If the evaluator's advertised input schema does not include `strategy_lab_session_ref`, add `envelope: "full"` to the builder request so older connectors return a complete inline session. Inspect the builder's `status`, `coverage`, `unavailable_reason`, `error_code`, `request_id`, and provenance IDs. If returned, `pme_commitment_discovery` identifies other commitments with readable cash flows, not confirmed benchmark overlap; use it to explain the prerequisite, never to silently change the selection. Run `get_strategy_lab_private_markets_pme` only when `status` is `available` and the builder returned a `strategy_lab_session_ref` or a complete `strategy_lab_session`. Pass the reference if present, otherwise the complete session unchanged, using the same organization. If the primary builder is unavailable, or the primary run returns no usable PME evidence, stop with the canonical chat-only response after **1 builder path**. A benchmark-coverage failure after readiness is not a cash-flow, licensing, or product-hold failure.
 
 6. Only after the primary run returns usable PME evidence, call `get_private_markets_holdings` with the canonical IDs. Request holdings, ILPA company detail, and aggregates; paginate until `has_more` is false. Preserve coverage, reconciliation, artifact, exact-cell, and methodology fields as context only.
 7. Only after primary success, finish sensitivity selection with another bounded `get_benchmarks` query. Select one distinct, decision-useful benchmark using returned mandate metadata, then call its builder separately with the same canonical IDs and date bounds. Inspect the same builder fields and run PME only with the available sensitivity reference or complete session. Never reuse the primary session. If no distinct suitable sensitivity is returned, retain the primary report and type the sensitivity gap.
 
-Save every response used in the report. A builder path means one `build_strategy_lab_session` call; readiness checks, catalog queries, holdings reads, and calculator calls do not increment `<n>`. If a required public capability is unavailable or not licensed, preserve the typed status.
+Save every response used in the report. A builder path means one `get_strategy_lab_session` call; readiness checks, catalog queries, holdings reads, and calculator calls do not increment `<n>`. If a required public capability is unavailable or not licensed, preserve the typed status.
 
 ## 2. Assess
 

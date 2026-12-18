@@ -187,7 +187,7 @@ def validate_manifest(contracts, public_tools=None):
         tool_name = probe.get("tool")
         if allowed_tools is not None and tool_name not in allowed_tools:
             errors.append(f"{probe_id}: unknown public tool {tool_name!r}")
-        if tool_name == "build_strategy_lab_session" and {
+        if tool_name == "get_strategy_lab_session" and {
             "demo_set_id", "return_series_ids"
         } <= probe.get("args", {}).keys():
             errors.append(f"{probe_id}: never send both demo_set_id and return_series_ids")
@@ -524,7 +524,7 @@ def resolve_args(argv):
     responses_dir = pathlib.Path(argv[4])
     try:
         args = resolve_value(probe["args"], contracts, responses_dir, organization_id)
-        if probe["tool"] == "build_strategy_lab_session" and "return_series_ids" in args:
+        if probe["tool"] == "get_strategy_lab_session" and "return_series_ids" in args:
             ids = args["return_series_ids"]
             if (
                 not isinstance(ids, list) or not 1 <= len(ids) <= 20
@@ -664,7 +664,7 @@ def _validate_probe_response(contracts, probe, resp, responses_dir=None):
         request_id = e.get("request_id") or resp.get("request_id")
         suffix = f" request_id={request_id}" if request_id else ""
         return False, f"FAIL {pid}: error {e.get('code')} http {e.get('http_status')}{suffix}"
-    if probe["tool"] == "build_strategy_lab_session" and probe.get("args", {}).get("domain") == "private-markets-pme":
+    if probe["tool"] == "get_strategy_lab_session" and probe.get("args", {}).get("domain") == "private-markets-pme":
         if get(resp, "status") == "unavailable":
             details = ", ".join(
                 f"{key}={resp[key]}" for key in ("unavailable_reason", "error_code", "http_status", "request_id")
@@ -869,7 +869,7 @@ def validate_mode(argv):
         if not response_path.is_file():
             if fixture_not_ready and probe.get("args", {}).get("domain") == "private-markets-pme":
                 continue
-            if fixture_not_ready and probe["tool"] == "run_strategy_lab_private_markets_pme":
+            if fixture_not_ready and probe["tool"] == "get_strategy_lab_private_markets_pme":
                 continue
             failed_probes.append(f"{probe_id}: missing probe response")
             continue

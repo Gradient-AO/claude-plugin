@@ -5,11 +5,11 @@
     "get_portfolio_ex_ante_attribution"
   ],
   "planned": [
-    "simulate_portfolio_attribution",
-    "compare_portfolio_attribution"
+    "get_simulated_portfolio_attribution",
+    "get_portfolio_attribution_comparison"
   ],
   "planned_scope": {
-    "simulate_portfolio_attribution": "gradient-portfolio-attribution/references/modes/compare-lanes",
-    "compare_portfolio_attribution": "gradient-portfolio-attribution/references/modes/compare-lanes"
+    "get_simulated_portfolio_attribution": "gradient-portfolio-attribution/references/modes/compare-lanes",
+    "get_portfolio_attribution_comparison": "gradient-portfolio-attribution/references/modes/compare-lanes"
   }
 }

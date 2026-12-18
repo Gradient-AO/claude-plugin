@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.17.6
+- Updated Strategy Lab skills and setup probes to use the connector’s preferred `get_strategy_lab_*` names. Existing `run_*`, `build_*`, and `analyze_*` names remain callable as deprecated aliases.
+- Aligned the planned simulated and cross-lane attribution names with the connector’s `get_*` convention. Both remain planned, not callable.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.5
 - Removed the unavailable saved Strategy Lab scenario comparison from the connector catalog. Listing and loading saved scenarios still works.
 - PME reports accept server-side Strategy Lab session references. Setup probes explicitly request complete inline sessions for compatibility with older connectors.
