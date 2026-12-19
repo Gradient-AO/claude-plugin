@@ -198,6 +198,13 @@ def validate_manifest(contracts, public_tools=None):
             for path, arg in equals_args.items()
         ):
             errors.append(f"{probe_id}: equals_args must map response paths to declared arguments")
+        equals_one_of = probe.get("equals_one_of", {})
+        if not isinstance(equals_one_of, dict) or any(
+            not isinstance(path, str) or not path
+            or not isinstance(values, list) or not values
+            for path, values in equals_one_of.items()
+        ):
+            errors.append(f"{probe_id}: equals_one_of must map response paths to non-empty lists")
         contains = probe.get("contains", {})
         if (
             not isinstance(contains, dict)
@@ -709,6 +716,13 @@ def _validate_probe_response(contracts, probe, resp, responses_dir=None):
     ]
     if unequal:
         return False, f"FAIL {pid}: {'; '.join(unequal)}"
+    outside_choices = [
+        f"{path} expected one of {choices!r}, got {get(resp, path)!r}"
+        for path, choices in probe.get("equals_one_of", {}).items()
+        if get(resp, path) not in choices
+    ]
+    if outside_choices:
+        return False, f"FAIL {pid}: {'; '.join(outside_choices)}"
     missing_contents = [
         f"{path} does not contain {expected!r}"
         for path, expected in probe.get("contains", {}).items()

@@ -42,6 +42,36 @@ def setup_probe_cli(*args):
     )
 
 
+def check_allocation_recipe_owner():
+    step = {
+        "tool": "get_capital_market_assumptions",
+        "inputHandoff": "inline_factor_weights",
+        "requiredResultBlocks": ["point_statistics"],
+    }
+    response = {
+        "detail": "full",
+        "allocation_recipes": [{
+            "action_id": "allocation-simulate",
+            "recipe": {
+                "analysisScope": "ad_hoc_inline_allocation",
+                "portfolioDependency": "none",
+                "steps": [step],
+            },
+        }],
+    }
+    with tempfile.TemporaryDirectory() as name:
+        path = pathlib.Path(name) / "allocation_recipes.json"
+        for owner, expected_code in (("backend_analytics", 0), ("server", 0), ("gradient-mcp", 1)):
+            step["numericTransformOwner"] = owner
+            path.write_text(json.dumps(response), encoding="utf-8")
+            result = setup_probe_cli(CONTRACTS, "allocation_recipes", path)
+            check(
+                result.returncode == expected_code
+                and (expected_code == 0 or f"got {owner!r}" in result.stdout),
+                f"allocation recipe probe handles {owner!r}: {result.stdout.strip()}",
+            )
+
+
 def check_setup_organization_selection():
     with tempfile.TemporaryDirectory() as name:
         directory = pathlib.Path(name)
@@ -192,6 +222,7 @@ def health_manifest_contract():
 
 def contract_manifest():
     check_setup_organization_selection()
+    check_allocation_recipe_owner()
     check_pme_fixture_resolution()
     check_strategy_demo_resolution()
     check_attribution_window_resolution()

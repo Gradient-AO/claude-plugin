@@ -75,6 +75,12 @@ disclosure IDs. Setup verifies the disclosure catalog and field metadata;
 `restricted` values must not be published, `review_required` values require
 review, and `attribution_required` values retain the returned attribution.
 
+Full discovery allocation recipes use `numericTransformOwner: backend_analytics`.
+Setup still accepts the deprecated `server` spelling for older connectors during
+the compatibility window. Both refer to the Gradient backend or analytics service,
+never the MCP gateway. Optional `computed_by` values describe the expected producer
+of a step's calculation, not execution provenance.
+
 `get_capital_market_assumptions` is a required connector tool. The full probe
 set verifies:
 
@@ -84,7 +90,7 @@ set verifies:
 - one-call bounded dense correlations with weekly governance, daily/monthly
   sensitivity, factor proxy construction, composition-aware FX inputs,
   confidence, anomaly flags, matrix validation and complete coverage;
-- server-computed supplied-weight return, risk and Euler risk contribution
+- backend-computed supplied-weight return, risk and Euler risk contribution
   with marginal contribution, the canonical economic risk basis, formula
   version and reconciliation;
 - model-detected regional regime probabilities, coverage, freshness and as-of

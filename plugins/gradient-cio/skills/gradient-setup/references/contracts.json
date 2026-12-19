@@ -410,8 +410,10 @@
       "equals": {
         "detail": "full",
         "allocation_recipes[0].recipe.analysisScope": "ad_hoc_inline_allocation",
-        "allocation_recipes[0].recipe.portfolioDependency": "none",
-        "allocation_recipes[0].recipe.steps[0].numericTransformOwner": "server"
+        "allocation_recipes[0].recipe.portfolioDependency": "none"
+      },
+      "equals_one_of": {
+        "allocation_recipes[0].recipe.steps[0].numericTransformOwner": ["backend_analytics", "server"]
       },
       "envelope": false
     },
