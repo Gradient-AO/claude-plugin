@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.17.7
+- Setup accepts `backend_analytics` and the deprecated `server` spelling in allocation recipes during the connector transition. Calculations run in the Gradient backend or analytics service.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.6
 - Updated Strategy Lab skills and setup probes to use the connector’s preferred `get_strategy_lab_*` names. Existing `run_*`, `build_*`, and `analyze_*` names remain callable as deprecated aliases.
 - Aligned the planned simulated and cross-lane attribution names with the connector’s `get_*` convention. Both remain planned, not callable.
