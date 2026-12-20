@@ -291,9 +291,9 @@ def contract_manifest():
         and public_catalog.get("source")
         == "active repo contract/probe closure for mcp.gradientcio.com"
         and public_catalog.get("scope") == "plugin_referenced_tools"
-        and len(public_tools) == 52
+        and len(public_tools) == 55
         and public_tools == sorted(set(public_tools)),
-        "shared public-tool catalog contains 52 unique active tools with explicit scope",
+        "shared public-tool catalog contains 55 unique active tools with explicit scope",
     )
     connector_surface = json.loads(
         (FIX / "connector-tool-surface.json").read_text(encoding="utf-8")
@@ -302,8 +302,9 @@ def contract_manifest():
     check(
         not surface_errors
         and connector_surface.get("service_version") == minimum.get("minimum_service_version")
-        and connector_surface.get("compatibility_epoch") == minimum.get("compatibility_epoch")
-        and len(connector_surface.get("advertised_tools", [])) == 56,
+        and connector_surface.get("compatibility_epoch")
+        in [minimum["compatibility_epoch"], *minimum["also_supported_compatibility_epochs"]]
+        and len(connector_surface.get("advertised_tools", [])) == 59,
         "shared public-tool catalog accounts for every advertised connector tool and explicit exclusion"
         + (f": {surface_errors}" if surface_errors else ""),
     )
@@ -365,7 +366,7 @@ def contract_manifest():
         contracts.get("version") == "2026-12-16"
         and minimum.get("minimum_service_version") == "0.12.0"
         and minimum.get("compatibility_epoch") == 4
-        and minimum.get("also_supported_compatibility_epochs") == [5]
+        and minimum.get("also_supported_compatibility_epochs") == [5, 7]
         and set(minimum.get("required_tools", []))
         == set(minimum.get("required_response_field_paths", {}))
         and set(minimum.get("required_probe_ids", [])) <= probe_ids,

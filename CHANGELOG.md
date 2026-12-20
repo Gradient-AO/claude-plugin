@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.17.8
+- Recognize the connector's read-only Public Market Portfolio tools. They are optional and do not change Core setup checks.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.7
 - Setup accepts `backend_analytics` and the deprecated `server` spelling in allocation recipes during the connector transition. Calculations run in the Gradient backend or analytics service.
 - Client update: `/plugin marketplace update gradientcio`
