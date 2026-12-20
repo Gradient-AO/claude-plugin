@@ -3,7 +3,7 @@
   "minimum_connector_contract": {
     "minimum_service_version": "0.12.0",
     "compatibility_epoch": 4,
-    "also_supported_compatibility_epochs": [5],
+    "also_supported_compatibility_epochs": [5, 7],
     "required_tools": [
       "get_strategy_lab_session",
       "check_portfolio_policy",

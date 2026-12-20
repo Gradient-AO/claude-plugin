@@ -15,7 +15,7 @@ Modules (from `list_organizations.licensed_modules` and `capabilities`): `firmFu
 `macroDesk`, `gradientSignals`, `portfolio`, `strategyLab`.
 
 Before rating any skill, validate the top-level `minimum_connector_contract` in `contracts.json`. The
-connector must advertise service version 0.12.0 or newer, compatibility epoch 4 or 5, every required tool, and a
+connector must advertise service version 0.12.0 or newer, compatibility epoch 4, 5, or 7, every required tool, and a
 coherent `capability_access_modes` map. The contract's required probes must remain internally valid. A
 connector-contract failure is **Not ready**: stop before running skills or probes, request a connector update
 or reconnect, and do not substitute local calculations.
@@ -54,6 +54,16 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 
 Public-equity peer comparison is not supported. Single-issuer fundamentals are
 optional for Ask Gradient and are not part of the setup readiness probes.
+
+Public Market Portfolios is a separate, optional connector workspace. These
+tools are excluded from Core probes because they require a caller-owned saved
+stock/ETF portfolio and the active organization's eligible plan or pack.
+Use capabilities to check `list_public_market_portfolios`,
+`get_public_market_portfolio`, and `get_public_market_portfolio_analytics`
+before calling them. A pack grant does not imply Multi-Asset Portfolios
+access. For optional QA, use a synthetic portfolio in the selected workspace
+and discover its ID with the public-market list tool. Do not send a
+multi-asset portfolio ID or publish private holdings.
 
 ## MCP evidence and analytics expansion
 
