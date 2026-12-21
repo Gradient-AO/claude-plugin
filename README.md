@@ -28,7 +28,10 @@ Members then get the plugin, and every new version, without doing anything.
 ### After installing (everyone)
 
 1. Sign in to the **GradientCIO** connector once when Claude asks. Your GradientCIO account decides which data and modules you can use.
-2. Ask Claude to run **gradient-setup**. It checks your connection and licensed modules and shows which Gradient skills are ready.
+2. Choose **Sonnet** in Cowork's model picker or run `/model sonnet` in Claude Code. Claude writes the answer or report; Gradient supplies the data and analytics. The connector does not run a language model for the tool call, and the plugin cannot set or block models in your Claude session.
+3. Ask Claude to run **gradient-setup**. It checks your connection and licensed modules and shows which Gradient skills are ready.
+
+**Claude Enterprise admins:** In **Organization settings → Models**, [set Sonnet as the default](https://support.claude.com/en/articles/15330088-set-a-default-model-for-your-organization) and [disable Fable under Model access](https://support.claude.com/en/articles/15694740-manage-model-access-for-your-organization) if it must not be used. Setting a default alone does not block Fable.
 
 ## Updates
 
