@@ -48,7 +48,7 @@ def load(path, allow_stale=False, allow_saturated=False):
         sys.exit(f"STOP: GRIP as of {p['as_of_date']} is {lag} business days old (use --allow-stale).")
     availability = p.get("availability") or {}
     st = availability.get("status")
-    if st not in (None, "available", "degraded"):
+    if st not in ("current", "degraded", "available"):  # "available" is legacy.
         sys.exit(f"STOP: GRIP availability is {st!r}.")
     diagnostics = p["current"].get("calibrationDiagnostics") or {}
     saturation = diagnostics.get("saturationGate") or {}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.17.10
+- Fixed Risk Pulse to accept current and degraded GRIP readings while retaining compatibility with legacy `available` payloads.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.9
 - Recommended Sonnet for Gradient workflows and documented where Claude Enterprise admins can set the default and disable Fable.
 - Client update: `/plugin marketplace update gradientcio`

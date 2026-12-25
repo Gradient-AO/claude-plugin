@@ -1,0 +1,42 @@
+{
+  "as_of_date": "2026-10-21",
+  "availability": {
+    "status": "current",
+    "asOfDate": "2026-10-21",
+    "valueDate": "2026-10-21",
+    "weekdayAge": 0,
+    "methodologyVersion": "test",
+    "reasons": []
+  },
+  "index_metadata": {
+    "laggingSeriesIds": []
+  },
+  "current": {
+    "gripScore": 72,
+    "stance": "Defensive",
+    "bandLabel": "Above Average",
+    "calibrationDiagnostics": {
+      "saturationGate": { "status": "passed", "saturationDetected": false }
+    }
+  },
+  "decomposition": {
+    "pillars": [
+      { "nodeId": "credit_price_of_risk", "gripScore": 59, "stance": "Neutral", "weight": 0.21 },
+      { "nodeId": "funding_liquidity_intermediation", "gripScore": 64, "stance": "Neutral", "weight": 0.19 },
+      { "nodeId": "cross_asset_risk_appetite", "gripScore": 72, "stance": "Defensive", "weight": 0.22 },
+      { "nodeId": "rates_curve_policy", "gripScore": 87, "stance": "Unfavorable", "weight": 0.20 },
+      { "nodeId": "macro_vulnerability", "gripScore": 79, "stance": "Defensive", "weight": 0.18 }
+    ],
+    "top_contributors": [
+      { "label": "Illustrative rates indicator", "zScore": 1.8, "weightedRiskPressure": 0.2 }
+    ]
+  },
+  "history": [
+    { "date": "2026-09-23", "gripScore": 62, "stance": "Neutral" },
+    { "date": "2026-09-30", "gripScore": 60, "stance": "Neutral" },
+    { "date": "2026-10-07", "gripScore": 78, "stance": "Defensive" },
+    { "date": "2026-10-14", "gripScore": 76, "stance": "Defensive" },
+    { "date": "2026-10-21", "gripScore": 72, "stance": "Defensive" }
+  ],
+  "validation": { "status": "passed" }
+}

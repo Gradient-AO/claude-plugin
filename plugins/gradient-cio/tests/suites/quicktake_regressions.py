@@ -10,7 +10,9 @@ import tempfile
 
 from PIL import Image
 
-from suites.harness import ROOT, check
+from suites.harness import FIX, ROOT, check
+
+RISK_PULSE_FIXTURE = FIX / "grip-risk-pulse-current.json"
 
 
 def _run(
@@ -93,6 +95,51 @@ def _spotlight_path_regressions() -> None:
             )
 
 
+def _risk_pulse_availability_regressions() -> None:
+    skill = "gradient-risk-pulse"
+    command = ["scripts/render_riskpulse.py", "--facts-only", "--allow-stale", "--input"]
+    current = _facts(skill, [*command, str(RISK_PULSE_FIXTURE)])
+    check(
+        current.get("availability") == "current"
+        and current.get("score") == 72
+        and current.get("one_week_ago") == {"date": "2026-10-14", "score": 76, "change": -4}
+        and current.get("four_weeks_ago") == {"date": "2026-09-23", "score": 62, "change": 10},
+        "Risk Pulse accepts current GRIP and preserves point changes",
+    )
+
+    with tempfile.TemporaryDirectory(prefix="gradient-risk-pulse-") as directory:
+        fixture_path = pathlib.Path(directory) / "grip.json"
+        grip = json.loads(RISK_PULSE_FIXTURE.read_text(encoding="utf-8"))
+        grip["availability"]["status"] = "available"
+        fixture_path.write_text(json.dumps(grip), encoding="utf-8")
+        legacy = _facts(skill, [*command, str(fixture_path)])
+        check(
+            legacy.get("availability") == "available" and legacy.get("score") == 72,
+            "Risk Pulse accepts legacy available GRIP without changing its reported status",
+        )
+
+        for status in ("last_known_good", "unavailable", "unknown", None):
+            if status is None:
+                del grip["availability"]["status"]
+            else:
+                grip["availability"]["status"] = status
+            fixture_path.write_text(json.dumps(grip), encoding="utf-8")
+            result = _run(skill, [*command, str(fixture_path)])
+            check(
+                result.returncode != 0 and f"GRIP availability is {status!r}" in result.stderr,
+                f"Risk Pulse rejects GRIP availability {status!r}",
+            )
+
+        grip["availability"]["status"] = "current"
+        grip["current"]["calibrationDiagnostics"]["saturationGate"]["status"] = "failed"
+        fixture_path.write_text(json.dumps(grip), encoding="utf-8")
+        failed = _run(skill, [*command, str(fixture_path), "--allow-saturated"])
+        check(
+            failed.returncode != 0 and "calibration saturation gate failed" in failed.stderr,
+            "Risk Pulse rejects failed calibration even with the pinned-history override",
+        )
+
+
 def quicktake_regressions() -> None:
     print("Quick Take checks")
     lens = _facts(
@@ -149,30 +196,16 @@ def quicktake_regressions() -> None:
     )
     pillars = risk.get("pillars", []) if isinstance(risk, dict) else []
     check(
-        risk.get("score") == 72
+        risk.get("availability") == "degraded"
+        and risk.get("availability_reasons") == ["lagging_contributors"]
+        and risk.get("lagging_series") == ["GEBP"]
+        and risk.get("score") == 72
         and risk.get("stance") == "Defensive"
         and len(pillars) == 5
         and pillars[3].get("score") == 87,
-        "Risk Pulse preserves GRIP score, stance and pillar decomposition",
+        "Risk Pulse preserves lagging inputs, GRIP score, stance and pillars when degraded",
     )
-    with tempfile.TemporaryDirectory() as temp_dir:
-        fixture = (
-            ROOT / "skills/gradient-tactical-dashboard/examples/grip_2026-10-21.json"
-        )
-        grip = json.loads(fixture.read_text(encoding="utf-8"))
-        grip["current"]["calibrationDiagnostics"] = {
-            "saturationGate": {"status": "failed", "saturationDetected": True}
-        }
-        failed_path = pathlib.Path(temp_dir) / "grip-failed.json"
-        failed_path.write_text(json.dumps(grip), encoding="utf-8")
-        failed = _run("gradient-risk-pulse", [
-            "scripts/render_riskpulse.py", "--input", str(failed_path),
-            "--facts-only", "--allow-stale", "--allow-saturated",
-        ])
-        check(
-            failed.returncode != 0 and "calibration saturation gate failed" in failed.stderr,
-            "Risk Pulse rejects failed calibration even with the pinned-history override",
-        )
+    _risk_pulse_availability_regressions()
 
     dashboard = _facts(
         "gradient-tactical-dashboard",
@@ -277,7 +310,7 @@ def quicktake_regressions() -> None:
                 [
                     "scripts/render_riskpulse.py",
                     "--input",
-                    "../gradient-tactical-dashboard/examples/grip_2026-10-21.json",
+                    str(RISK_PULSE_FIXTURE),
                     "--allow-stale",
                     "--brand",
                     "gradient",
