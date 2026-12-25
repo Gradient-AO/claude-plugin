@@ -40,7 +40,7 @@ Save one JSON file with: `as_of_date`, `availability`, `index_metadata` (for `la
   The renderer separately blocks a pinned run (10 or more of the last 20
   readings at or above 95). Use `--allow-saturated` only for a one-off post
   explicitly explaining a pinned run with otherwise valid calibration.
-- `availability.status` must be `available` or `degraded`. When degraded, the footer automatically names the lagging input; mention it in the evidence note.
+- `availability.status` must be `current` or `degraded` (`available` is accepted for legacy payloads). Do not use `last_known_good`, `unavailable`, or a missing or unrecognized status. When degraded, the footer names any reported lagging inputs; mention the degradation and any lagging inputs in the evidence note.
 - Data more than 3 business days old stops the render unless the user accepts it (`--allow-stale`).
 
 ### 3. Pull the facts
