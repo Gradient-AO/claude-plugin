@@ -1,5 +1,71 @@
 [
   {
+    "prompt": "Review my Public Market Portfolio and summarize its concentration and filing changes.",
+    "expected": "gradient-public-market-portfolio-review",
+    "not": ["gradient-portfolio-review", "gradient-public-market-policy-rebalance"],
+    "description_terms": ["review my Public Market Portfolio"]
+  },
+  {
+    "prompt": "What changed in my stock and ETF watchlist since the last filings?",
+    "expected": "gradient-public-market-portfolio-review",
+    "not": ["gradient-portfolio-review", "gradient-public-market-policy-rebalance"],
+    "description_terms": ["what changed in my stock and ETF watchlist"]
+  },
+  {
+    "prompt": "Check my portfolio Signal Fit by sector in the Public Market Portfolio workspace.",
+    "expected": "gradient-public-market-portfolio-review",
+    "not": ["gradient-portfolio-review", "gradient-public-market-policy-rebalance"],
+    "description_terms": ["check my portfolio Signal Fit"]
+  },
+  {
+    "prompt": "Prepare a meeting brief for my saved stock and ETF portfolio with the current-weight replay versus VTI.",
+    "expected": "gradient-public-market-portfolio-review",
+    "not": ["gradient-portfolio-review", "gradient-public-market-policy-rebalance"],
+    "description_terms": ["meeting brief"]
+  },
+  {
+    "prompt": "Use gradient-public-market-portfolio-review for a monitoring brief on the illustrative stock portfolio.",
+    "expected": "gradient-public-market-portfolio-review",
+    "not": ["gradient-portfolio-review", "gradient-public-market-policy-rebalance"],
+    "description_terms": []
+  },
+  {
+    "prompt": "Check my Public Market Portfolio policy against cash and concentration limits.",
+    "expected": "gradient-public-market-policy-rebalance",
+    "not": ["gradient-portfolio-review", "gradient-public-market-portfolio-review"],
+    "description_terms": ["check my Public Market Portfolio policy"]
+  },
+  {
+    "prompt": "Show my stock portfolio policy history and identify whether today's saved terms are approved or draft.",
+    "expected": "gradient-public-market-policy-rebalance",
+    "not": ["gradient-portfolio-review", "gradient-public-market-portfolio-review"],
+    "description_terms": ["show my stock portfolio policy history"]
+  },
+  {
+    "prompt": "Compare the holdings in my stock portfolio to my equity model and find the biggest differences.",
+    "expected": "gradient-public-market-policy-rebalance",
+    "not": ["gradient-portfolio-review", "gradient-public-market-portfolio-review"],
+    "description_terms": ["compare to my equity model"]
+  },
+  {
+    "prompt": "Simulate raising cash from my stock and ETF account without placing any trades.",
+    "expected": "gradient-public-market-policy-rebalance",
+    "not": ["gradient-portfolio-review", "gradient-public-market-portfolio-review"],
+    "description_terms": ["simulate raising cash"]
+  },
+  {
+    "prompt": "Use gradient-public-market-policy-rebalance to illustrate bringing the ETF portfolio to its model bands.",
+    "expected": "gradient-public-market-policy-rebalance",
+    "not": ["gradient-portfolio-review", "gradient-public-market-portfolio-review"],
+    "description_terms": []
+  },
+  {
+    "prompt": "Prepare a quarterly review of our total portfolio across private markets, stocks, bonds and cash.",
+    "expected": "gradient-portfolio-review",
+    "not": ["gradient-public-market-policy-rebalance", "gradient-public-market-portfolio-review"],
+    "description_terms": ["quarterly portfolio review"]
+  },
+  {
     "prompt": "Use gradient-allocation-study for fictional routing case 1 (TEST).",
     "expected": "gradient-allocation-study",
     "not": "gradient-menu",

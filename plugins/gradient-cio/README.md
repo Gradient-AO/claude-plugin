@@ -28,6 +28,13 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 | `gradient-liquidity-pacing` | Create a liquidity and commitment-pacing report. Triggers: 'review portfolio liquidity', 'assess commitment pacing', 'test capital-call coverage'. | portfolio |
 | `gradient-portfolio-import` | Create a provider-neutral governed portfolio import with a Gradient UI handoff or exact-preview confirmation in Claude. Triggers: 'import portfolio structure', 'import positions', 'import liquidity terms', 'import pacing plans', 'preview portfolio import'. | portfolio (Requires import scope (`portfolio:import`)) |
 
+### Public Market Portfolios
+
+| Skill | Produces / routes | Modules |
+|---|---|---|
+| `gradient-public-market-portfolio-review` | Create a stock and ETF portfolio review or meeting brief. Triggers: 'review my Public Market Portfolio', 'what changed in my stock and ETF watchlist', 'check my portfolio Signal Fit'. For policy or rebalancing use gradient-public-market-policy-rebalance. | publicMarketPortfolios,research |
+| `gradient-public-market-policy-rebalance` | Create a stock and ETF policy or hypothetical rebalance report. Triggers: 'check my Public Market Portfolio policy', 'show my stock portfolio policy history', 'compare to my equity model', 'simulate raising cash'. For monitoring use gradient-public-market-portfolio-review. | publicMarketPortfolios,research |
+
 ### Decisions
 
 | Skill | Produces / routes | Modules |

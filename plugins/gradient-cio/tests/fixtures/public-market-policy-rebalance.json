@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "mode": "policy",
+    "eyebrow": "Public Market Policy and Rebalance",
+    "header_label": "Public Market Policy",
+    "title": "Example Public Market Portfolio",
+    "subtitle": "Policy of record and hypothetical scenario",
+    "running_head": "Example Public Market Portfolio",
+    "data_as_of": "2025-01-01",
+    "cover_facts": [["Policy benchmark", "VTI"]],
+    "cover_disclosure": "Illustrative sample · not client data",
+    "data_scope_banner": "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers",
+    "data_basis": "gradient_governed",
+    "signal": {"level": "partial", "label": "Policy terms are visible without approval history"},
+    "completeness": {"used": 2, "expected": 4, "state": "partial"}
+  },
+  "executive": {
+    "bottom_line": "The example has saved policy terms [S1], but no approval history [S2]. Model differences are available [S3]. No trades are shown [S4]."
+  },
+  "sections": [
+    {"id": "executive", "num": "1", "title": "Executive Policy Assessment", "blocks": [
+      {"type": "text", "text": "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers"},
+      {"type": "text", "text": "Research only — hypothetical; not trade instructions or a tax estimate"}
+    ]},
+    {"num": "2", "title": "Saved Terms and Compliance", "kicker": "Saved terms do not establish compliance", "blocks": [
+      {"type": "coverage", "items": [{"name": "Price-dependent checks", "status": "unavailable", "note": "Not assessed — no scoped quotes [S1]"}]},
+      {"type": "callout", "role": "analysis", "title": "Analysis — Checks have different bases", "text": "A saved limit can be shown without inferring compliance against missing observations [S1]."}
+    ]},
+    {"num": "3", "title": "Policy Statement and Approval History", "blocks": [
+      {"type": "callout", "title": "Not available — no example approval history", "text": "The current illustrative statement is a draft. No approver or effective date was returned [S2]."}
+    ]},
+    {"num": "4", "title": "Model Comparison", "kicker": "The saved model holds less VTI", "blocks": [
+      {"type": "bars", "title": "VTI saved weights [S3]", "items": [
+        {"label": "Example", "value": 10, "display": "10%"},
+        {"label": "Model", "value": 8, "display": "8%"}
+      ], "note": "Saved weights, not a trade target [S3]."},
+      {"type": "callout", "role": "analysis", "title": "Analysis — Differences are reference only", "text": "The model comparison highlights relative sizing; it is not evidence of an approved allocation change [S2][S3]."}
+    ]},
+    {"num": "5", "title": "Hypothetical Rebalance", "kicker": "The scenario does not produce trades", "blocks": [
+      {"type": "callout", "title": "Not available — prices unavailable", "text": "Research only — hypothetical; not trade instructions or a tax estimate. No trade or midpoint was substituted [S4]."},
+      {"type": "callout", "role": "analysis", "title": "Analysis — Reprice before evaluating costs", "text": "Without scoped prices, a trade value or post-trade cash amount would be unsupported [S4]."}
+    ]},
+    {"num": "6", "title": "Follow-ups", "blocks": [
+      {"type": "text", "text": "Confirm the current policy of record before making decisions [S2]."}
+    ]},
+    {"num": "A", "title": "Appendix — Sources and methods", "blocks": [
+      {"type": "table", "columns": ["Tag", "Evidence", "Basis", "Tool / view", "Key parameters", "As of", "Data scope", "Validation", "Digest"], "rows": [
+        ["S1", "Saved policy terms", "gradient_tool", "get_public_market_portfolio / policy", "Canonical example", "2025-01-01", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "partial — scoped prices absent", "sha256:1111111111111111111111111111111111111111111111111111111111111111"],
+        ["S2", "Illustrative policy history", "gradient_tool", "get_public_market_portfolio / policy_versions", "Canonical example", "2025-01-01", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "unavailable — approval history is not part of the fixture", "sha256:2222222222222222222222222222222222222222222222222222222222222222"],
+        ["S3", "Saved model weights", "gradient_tool", "get_public_market_portfolio_analytics / model_comparison", "Saved illustrative model", "2025-01-01", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "passed", "sha256:3333333333333333333333333333333333333333333333333333333333333333"],
+        ["S4", "Scenario feasibility", "gradient_tool", "get_public_market_portfolio_analytics / rebalance_proposal", "mode=to_target", "Not available — no prices", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "unavailable — rebalance_unavailable", "sha256:4444444444444444444444444444444444444444444444444444444444444444"]
+      ]}
+    ]}
+  ]
+}

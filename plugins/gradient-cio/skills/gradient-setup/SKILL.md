@@ -22,8 +22,8 @@ Use when the user is new to the Gradient skills, says "set up Gradient", "get st
 "show commands", use `gradient-menu`. Also use this readiness check after a plugin update.
 The deliverable is a short branded **"Gradient Readiness Report"**, plus a three-line chat summary and two or
 three prompts the user can try next. Keep the language plain: the reader may not be technical.
-Read `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md` before checking Portfolio Analytics or Strategy Lab. Test and
-report them as separate modules; never use the canonical illustrative portfolio ID as Strategy Lab input.
+Read `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md`. Report Portfolio Analytics, Strategy Lab and Public Market
+Portfolios separately; their IDs and access grants are not interchangeable.
 ## 1. Connection
 1. Check that GradientCIO tools are available (search for `GradientCIO`). If none appear, the connector is not
    connected. The plugin bundles it (`https://mcp.gradientcio.com/mcp`), so tell the user to open their connector
@@ -78,10 +78,15 @@ report them as separate modules; never use the canonical illustrative portfolio 
    `check_contract.py --validate-mode <contracts.json>
    gradient-allocation-study <mode> <capabilities-response.json> [<response-directory>]`. Without `<response-directory>`, this is a capability-only check (tools advertised and available, runtime probes unverified); pass `<response-directory>` after running the required probes to verify runtime mode readiness. Never infer that a particular view works from service liveness or grant a runtime mode pass when a required probe fails. For
    portfolio import, validate `gradient-portfolio-import governed`; for private-markets PME, validate `gradient-idd-private-markets-pme live`.
-4. Report status from `references/skill-requirements.md`; omit dates and do not invoke Blocked or Paused workflows. Manager evaluation requires live-series discovery; known-ID analytics do not suffice. It is a product—not connection, OAuth, or setup—limitation.
+4. Apply the Public Market Portfolios access rules in `references/skill-requirements.md`. Check capability and
+   view schemas without reading any saved stock/ETF holdings. Report live access separately from illustrative
+   evaluation; older connectors can pass minimum readiness without supporting these new views.
+5. Report status from `references/skill-requirements.md`; omit dates and do not invoke Blocked or Paused workflows. Manager evaluation requires live-series discovery; known-ID analytics do not suffice. It is a product—not connection, OAuth, or setup—limitation.
 ## 3. Contract self-test
 Run `references/contract-checks.md`: **standard** for quick Core readiness, **full read** for self-tests and plugin updates.
 The default matrix is 36 active Core read calls (3 standard, 32 full, and the 1 private-markets construction probe), or 47 with import probes. The optional PME diagnostics add a paginated fixture lookup and up to four builder/compute calls. For automation see `references/health-check.md`.
+Only run the optional `public-market-portfolios` probe set on request. It uses the canonical example only, never a
+saved client portfolio. Follow `references/contract-checks.md` for the two `illustrative` mode checks and typed outcomes.
 The 11 optional **portfolio-import-governed** probes require an authorized source, one provider/account, and one
 existing destination. Follow the detailed import contract in `references/contract-checks.md`. Readiness stops after
 preview and session/history reads; never commit or roll back as part of setup.

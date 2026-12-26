@@ -73,6 +73,11 @@ def resolve_value(value, contracts, responses_dir, organization_id=None):
     response = load(response_path)
     if dependency_id == "orgs" and path in {"selected_organization.id", "organizations[0].id"}:
         return resolve_organization_id(response, organization_id)
+    if dependency.get("public_market_example_lookup") and path == "selected_example_id":
+        ok, message = _validate_probe_response(contracts, dependency, response)
+        if not ok:
+            raise ValueError(message)
+        return resolve_public_market_example(response)
     if path == "strategy_lab_session" and dependency.get("equals_args"):
         ok, message = _validate_probe_response(contracts, dependency, response, responses_dir)
         if not ok:
@@ -116,6 +121,17 @@ def scan_pme_exposure(contracts, probe, responses_dir):
             return selected, None
         seen_cursors.add(cursor)
         page_number += 1
+
+
+def resolve_public_market_example(response):
+    examples = [
+        row for row in response["portfolios"] if row["record_kind"] == "example"
+    ]
+    if not examples:
+        raise FixtureNotReady("no canonical Public Market Portfolio example was returned")
+    if len(examples) != 1 or examples[0]["access_mode"] != "illustrative":
+        raise ValueError("expected exactly one illustrative example portfolio")
+    return examples[0]["public_market_portfolio_id"]
 
 
 def resolve_organization_id(response, requested_id):
@@ -211,6 +227,16 @@ def validate_manifest(contracts, public_tools=None):
             or any(not isinstance(path, str) or not path for path in contains)
         ):
             errors.append(f"{probe_id}: contains assertions must use non-empty paths")
+        unavailable_reasons = probe.get("unavailable_reasons", [])
+        if not isinstance(unavailable_reasons, list) or any(
+            not isinstance(reason, str) or not reason for reason in unavailable_reasons
+        ):
+            errors.append(f"{probe_id}: unavailable_reasons must be a list of typed reason strings")
+        equals_when_available = probe.get("equals_when_available", {})
+        if not isinstance(equals_when_available, dict) or any(
+            not isinstance(path, str) or not path for path in equals_when_available
+        ) or (equals_when_available and "unavailable_reasons" not in probe):
+            errors.append(f"{probe_id}: equals_when_available requires paths and unavailable_reasons")
         for path, assertion in probe.get("approx", {}).items():
             if not isinstance(path, str) or not isinstance(assertion, dict):
                 errors.append(f"{probe_id}: invalid approx assertion")
@@ -685,6 +711,25 @@ def _validate_probe_response(contracts, probe, resp, responses_dir=None):
     missing = [p for p in paths if get(resp, p) is MISSING]
     if missing:
         return False, f"FAIL {pid}: missing {', '.join(missing)}"
+    if probe.get("public_market_example_lookup"):
+        rows = resp["portfolios"]
+        if not isinstance(rows, list) or any(
+            not isinstance(row, dict)
+            or not isinstance(row.get("public_market_portfolio_id"), str)
+            or not row["public_market_portfolio_id"].strip()
+            or (row.get("record_kind"), row.get("access_mode")) not in (
+                ("example", "illustrative"), ("saved", "live"),
+            )
+            for row in rows
+        ):
+            return False, f"FAIL {pid}: invalid public-market portfolio IDs or access metadata"
+        try:
+            resolve_public_market_example(resp)
+        except FixtureNotReady:
+            if resp.get("access_mode") == "illustrative":
+                return False, f"FAIL {pid}: illustrative access requires a canonical example"
+        except ValueError as error:
+            return False, f"FAIL {pid}: {error}"
     if probe.get("pme_lookup"):
         rows, has_more, cursor = resp["exposures"], resp["has_more"], resp["next_cursor"]
         if not isinstance(rows, list) or any(
@@ -702,6 +747,20 @@ def _validate_probe_response(contracts, probe, resp, responses_dir=None):
     if null:
         return False, f"FAIL {pid}: null {', '.join(null)}"
     expected_values = dict(probe.get("equals", {}))
+    available_values = probe.get("equals_when_available", {})
+    if "unavailable_reasons" in probe:
+        status, reason = get(resp, "status"), get(resp, "reason")
+        if status == "unavailable":
+            if reason not in probe["unavailable_reasons"]:
+                return False, f"FAIL {pid}: unexpected unavailable reason {reason!r}"
+            if "analytics" in resp and resp["analytics"] is not None:
+                return False, f"FAIL {pid}: unavailable analytics must be null"
+        elif status in ("available", "partial"):
+            if status == "partial" and (not isinstance(reason, str) or not reason):
+                return False, f"FAIL {pid}: partial result requires a typed reason"
+            expected_values.update(available_values)
+        else:
+            return False, f"FAIL {pid}: unexpected fixture status {status!r}"
     for path, arg in probe.get("equals_args", {}).items():
         if responses_dir is None:
             return False, f"FAIL {pid}: comparing {path} requires a response directory"
@@ -768,8 +827,14 @@ def _validate_probe_response(contracts, probe, resp, responses_dir=None):
     if val is not MISSING:
         val_suffix = f", validation {val}" + (f" [{val_display}]" if val_display is not MISSING else "")
     receipt_suffix = f", quality_receipt {cma_receipt}" if cma_receipt is not MISSING else ""
+    public_market_gap = ""
+    if probe.get("set") == "public-market-portfolios":
+        status, reason = get(resp, "status"), get(resp, "reason")
+        if status in ("partial", "unavailable") and isinstance(reason, str):
+            public_market_gap = f"typed {status}: {reason}"
     details = ", ".join(
         part for part in (
+            public_market_gap,
             f"as of {asof}" if asof is not MISSING else "",
             val_suffix.lstrip(", "),
             receipt_suffix.lstrip(", "),
@@ -854,6 +919,14 @@ def validate_mode(argv):
         )
         return 1
     required_probe_ids = requirement.get("required_probe_ids", [])
+    if any(probe_by_id(contracts, pid).get("public_market_example_lookup") for pid in required_probe_ids):
+        capability = "publicMarketPortfolios"
+        access = get(capabilities, f"capability_access_modes.{capability}")
+        entitled = get(capabilities, f"product_entitlements.{capability}")
+        effective = get(capabilities, f"effective_capabilities.{capability}")
+        if access not in ("live", "illustrative") or type(entitled) is not bool or effective is not True:
+            print(f"FAIL mode: {skill}.{mode} requires usable {capability} access metadata")
+            return 1
     if responses_dir is None:
         print(
             f"PASS mode {skill}.{mode} "
@@ -862,7 +935,7 @@ def validate_mode(argv):
         )
         return 0
     failed_probes = []
-    fixture_not_ready = False
+    fixture_not_ready = None
     for probe_id in required_probe_ids:
         probe = probe_by_id(contracts, probe_id)
         if probe is None:
@@ -877,7 +950,7 @@ def validate_mode(argv):
             if cursor is not None:
                 failed_probes.append(f"{probe_id}: incomplete; follow next_cursor")
             elif commitment_id is None:
-                fixture_not_ready = True
+                fixture_not_ready = "no exposure returned pme_ready: true"
             continue
         response_path = responses_dir / f"{probe_id}.json"
         if not response_path.is_file():
@@ -887,9 +960,16 @@ def validate_mode(argv):
                 continue
             failed_probes.append(f"{probe_id}: missing probe response")
             continue
-        ok, message = _validate_probe_response(contracts, probe, load(response_path), responses_dir)
+        response = load(response_path)
+        ok, message = _validate_probe_response(contracts, probe, response, responses_dir)
         if not ok:
             failed_probes.append(message)
+        elif probe.get("public_market_example_lookup"):
+            try:
+                resolve_public_market_example(response)
+            except FixtureNotReady as error:
+                print(f"NOT RUN mode: {skill}.{mode}: {error}")
+                return 2
     if failed_probes:
         print(
             f"FAIL mode: {skill}.{mode} failed required runtime probes: "
@@ -897,7 +977,7 @@ def validate_mode(argv):
         )
         return 1
     if fixture_not_ready:
-        print(f"NOT RUN mode: {skill}.{mode}: no exposure returned pme_ready: true")
+        print(f"NOT RUN mode: {skill}.{mode}: {fixture_not_ready}")
         return 2
     print(
         f"PASS mode {skill}.{mode} "

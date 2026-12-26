@@ -25,6 +25,11 @@ from suites.harness import (
 HEALTH_MANIFEST_BUILDER = (
     SETUP_SKILL.parent / "scripts" / "build_health_manifest.py"
 )
+PUBLIC_MARKET_TOOLS = {
+    "list_public_market_portfolios",
+    "get_public_market_portfolio",
+    "get_public_market_portfolio_analytics",
+}
 PROBE_ENVELOPE = {
     "provenance": {
         "as_of": "2026-09-30",
@@ -202,6 +207,13 @@ def health_manifest_contract():
         "the one-call health manifest excludes optional PME fixture chains",
     )
     check(
+        PUBLIC_MARKET_TOOLS.isdisjoint(called_tools)
+        and PUBLIC_MARKET_TOOLS <= {
+            row["tool"] for row in skips if row["reason"] == "optional_example_probe_only"
+        },
+        "default health manifest never calls Public Market Portfolio tools",
+    )
+    check(
         "get_public_equity_fundamentals" not in called_tools
         and {
             "tool": "get_public_equity_fundamentals",
@@ -220,8 +232,92 @@ def health_manifest_contract():
     )
 
 
+def check_public_market_example():
+    example_id = "00000000-0000-4000-8000-000000000022"
+    saved = {"public_market_portfolio_id": "00000000-0000-4000-8000-000000000033",
+             "record_kind": "saved", "access_mode": "live"}
+    example = {"public_market_portfolio_id": example_id, "record_kind": "example",
+               "access_mode": "illustrative"}
+    with tempfile.TemporaryDirectory() as name:
+        directory = pathlib.Path(name)
+
+        def save(probe_id, payload):
+            path = directory / f"{probe_id}.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            return path
+
+        def resolve(probe_id):
+            return setup_probe_cli("--resolve-args", CONTRACTS, probe_id, directory,
+                                   "--organization-id", "org_example_treasury")
+
+        save("orgs", {"organizations": [{"id": "org_other"}, {"id": "org_example_treasury"}]})
+        discovery = {"portfolios": [saved, example], "portfolio_provenance": {"source": "illustrative_example"},
+                     "access_mode": "illustrative", "status": "available", "reason": None}
+        save("public_market_example", discovery)
+        result = resolve("public_market_rebalance_proposal")
+        check(result.returncode == 0 and json.loads(result.stdout) == {
+            "organization_id": "org_example_treasury",
+            "public_market_portfolio_id": example_id,
+            "view": "rebalance_proposal",
+            "mode": "to_target",
+            "account_value_usd": 1_000_000,
+            "starting_cash_usd": 20_000,
+            "trading_cost_bps": 10,
+        }, "Public Market setup uses the discovered example, organization and exact research inputs")
+        signal = resolve("public_market_signal_fit")
+        check(signal.returncode == 0 and json.loads(signal.stdout).get("dimension") == "sector",
+              "Public Market Signal Fit probe sends the exact dimension argument")
+
+        for rows, mode, exit_code, diagnostic in (
+            ([saved], "live", 2, "no canonical"),
+            ([saved], "illustrative", 1, "requires a canonical example"),
+            ([example, example], "illustrative", 1, "exactly one"),
+        ):
+            save("public_market_example", {**discovery, "portfolios": rows, "access_mode": mode})
+            selected = resolve("public_market_holdings")
+            check(selected.returncode == exit_code and diagnostic in selected.stdout,
+                  f"Public Market setup handles invalid or absent example: {selected.stdout.strip()}")
+
+        save("public_market_example", discovery)
+        digest = {"view": "digest", "portfolio": example, "status": "unavailable",
+                  "reason": "assessment_pending", "revision": "2025-01-01T00:00:00Z",
+                  "assessment": {"state": "not_assessed"}, "acknowledged": False,
+                  "changes": [], "policy_alerts": []}
+        versions = {"view": "policy_versions", "portfolio": example, "status": "available",
+                    "reason": None, "policy_status": "draft", "versions": [],
+                    "current_version_number": None, "updated_at": "2025-01-01T00:00:00Z",
+                    "policy_revision": None}
+        for probe_id, response, expected in (
+            ("public_market_digest", digest, 0),
+            ("public_market_digest", {**digest, "reason": None}, 1),
+            ("public_market_digest", {**digest, "acknowledged": True}, 1),
+            ("public_market_digest", {**digest, "portfolio": {**example, "public_market_portfolio_id": "wrong"}}, 1),
+            ("public_market_policy_versions", versions, 0),
+            ("public_market_policy_versions", {**versions, "policy_status": "approved"}, 1),
+        ):
+            probe = setup_probe_cli(CONTRACTS, probe_id, save(probe_id, response))
+            check(probe.returncode == expected, f"Public Market probe validates {probe.stdout.strip()}")
+
+        capabilities = {
+            "product_entitlements": {"publicMarketPortfolios": False},
+            "capability_access_modes": {"publicMarketPortfolios": "illustrative"},
+            "effective_capabilities": {"publicMarketPortfolios": True},
+            "tools": [{"name": tool, "available": True} for tool in sorted(PUBLIC_MARKET_TOOLS)],
+        }
+        for skill in ("gradient-public-market-portfolio-review", "gradient-public-market-policy-rebalance"):
+            result = setup_probe_cli("--validate-mode", CONTRACTS, skill, "illustrative", save("capabilities", capabilities))
+            check(result.returncode == 0 and "runtime probes unverified" in result.stdout,
+                  f"{skill} checks illustrative capability without inferring data readiness")
+        save("public_market_example", {**discovery, "portfolios": [saved], "access_mode": "live"})
+        result = setup_probe_cli("--validate-mode", CONTRACTS, "gradient-public-market-portfolio-review",
+                                 "illustrative", save("capabilities", capabilities), directory)
+        check(result.returncode == 2 and "no canonical" in result.stdout,
+              "Public Market mode never falls back to actual saved holdings")
+
+
 def contract_manifest():
     check_setup_organization_selection()
+    check_public_market_example()
     check_allocation_recipe_owner()
     check_pme_fixture_resolution()
     check_strategy_demo_resolution()
@@ -248,6 +344,7 @@ def contract_manifest():
             "optional",
             "construction-private-markets",
             "portfolio-import-governed",
+            "public-market-portfolios",
         )
     }
     check(
@@ -258,6 +355,7 @@ def contract_manifest():
             "optional": 5,
             "construction-private-markets": 1,
             "portfolio-import-governed": 11,
+            "public-market-portfolios": 13,
         },
         f"active connector probe sets have expected counts ({set_counts})",
     )
@@ -354,6 +452,15 @@ def contract_manifest():
         + (f": {manifest_errors}" if manifest_errors else ""),
     )
     referenced_tools = {probe["tool"] for probe in probes}
+    optional_public_market_probes = {
+        probe["id"] for probe in probes if probe.get("set") == "public-market-portfolios"
+    }
+    check(
+        optional_public_market_probes.isdisjoint(minimum["required_probe_ids"])
+        and PUBLIC_MARKET_TOOLS.isdisjoint(minimum["required_tools"])
+        and {by_id[pid]["tool"] for pid in optional_public_market_probes} == PUBLIC_MARKET_TOOLS,
+        "optional Public Market Portfolio probes use exactly the existing tools and do not change minimum readiness",
+    )
     referenced_tools.update(minimum.get("required_tools", []))
     for mode_group in modes.values():
         for mode in mode_group.values():

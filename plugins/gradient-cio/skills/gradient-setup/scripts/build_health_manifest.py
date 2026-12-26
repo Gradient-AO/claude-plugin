@@ -49,10 +49,13 @@ def build_manifest(
         if isinstance(row, dict) and isinstance(row.get("name"), str)
     }
     probe_by_tool: dict[str, dict[str, Any]] = {}
+    example_only_tools: set[str] = set()
     for probe in probes:
         if not isinstance(probe, dict):
             continue
         tool = probe.get("tool")
+        if isinstance(tool, str) and probe.get("set") == "public-market-portfolios":
+            example_only_tools.add(tool)
         if (
             isinstance(tool, str)
             and tool not in MUTATING_TOOLS
@@ -81,7 +84,11 @@ def build_manifest(
             continue
         probe = probe_by_tool.get(tool)
         if probe is None:
-            skips.append({"tool": tool, "reason": "safe_fixture_not_declared"})
+            reason = (
+                "optional_example_probe_only" if tool in example_only_tools
+                else "safe_fixture_not_declared"
+            )
+            skips.append({"tool": tool, "reason": reason})
             continue
         calls.append(
             {

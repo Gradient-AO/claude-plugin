@@ -1,4 +1,4 @@
-# Portfolio Analytics and Strategy Lab module scope
+# Portfolio Analytics, Public Market Portfolios and Strategy Lab module scope
 
 Keep these modules separate in tool calls, analysis, sources, and report language.
 
@@ -88,6 +88,28 @@ complete `portfolio_totals` or the Fixed Income classification row when its `wei
 For null `as_of_date`, `market_value_base`, or `nav_base`, preserve the matching `null_reasons` value and do
 not infer the missing channel from another field or treat a typed not-applicable reason as missing data.
 
+## Public Market Portfolios
+
+Public Market Portfolios is the caller-owned stock/ETF workspace in the selected organization.
+Discover it with `list_public_market_portfolios`, then use `public_market_portfolio_id` with
+`get_public_market_portfolio` and `get_public_market_portfolio_analytics`. Never substitute a
+Multi-Asset Portfolio Analytics `portfolio_id` or a Strategy Lab `series_id`. Pass the selected
+`organization_id` on each Public Market Portfolio call. Brokerage-source metadata describes
+provenance only; this read surface does not connect to a broker or execute orders.
+
+The `publicMarketPortfolios` plan or pack is independent of `portfolio`. Discover the access
+basis in the three capability maps and check the returned tool rows before invocation. On
+`illustrative` access, use only the canonical Example Public Market Portfolio discovered by
+`record_kind: "example"`. Label it **Illustrative, Gradient Maintained — demo data, not the client's holdings or managers**;
+never silently substitute it for a requested live portfolio.
+
+`relative_return` is a current-weights replay, not realized account performance.
+`expected_statistics` and `drawdown_simulation` are modeled USD CMA analytics that exclude
+issuer-specific risk, not account estimates or forecasts. `changes` and `digest` are read-only:
+they never advance baselines or acknowledge alerts. `rebalance_proposal` is a hypothetical research
+scenario, not an order, trade instruction, tax estimate, or supported leverage analysis.
+Read `shared/contracts/public-market-portfolios.md` for view-specific evidence and coverage rules.
+
 ## Strategy Lab
 
 Strategy Lab is a standalone sandbox for saved or imported return series and the active lab panel state. It
@@ -134,9 +156,9 @@ If no matching Strategy Lab session or return series exists, keep Strategy Lab a
 
 ## Demo-data expectations
 
-Non-entitled organizations may receive governed illustrative access to both modules. Portfolio Analytics uses
-Gradient's canonical example portfolio; Strategy Lab uses the named demo set and its return-series IDs. Do not
-join either module's demo records to client holdings, managers, or decisions.
+Non-entitled organizations may receive governed illustrative access. Portfolio Analytics and Public
+Market Portfolios use distinct canonical examples; Strategy Lab uses the named demo set and its own
+return-series IDs. Do not join any module's demo records to client holdings, managers, or decisions.
 
 For `record_kind: example`, `access_mode: illustrative`, or `provenance.data_scope.kind: illustrative`, use
 the exact label **Illustrative, Gradient Maintained — demo data, not the client's holdings or managers** on

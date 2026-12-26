@@ -243,6 +243,25 @@
     ]
   },
   "mode_requirements": {
+    "gradient-public-market-portfolio-review": {
+      "illustrative": {
+        "required_tools": ["list_public_market_portfolios", "get_public_market_portfolio", "get_public_market_portfolio_analytics"],
+        "required_probe_ids": [
+          "public_market_example", "public_market_holdings", "public_market_changes", "public_market_digest",
+          "public_market_exposure", "public_market_relative_return", "public_market_expected_statistics",
+          "public_market_drawdown_simulation", "public_market_signal_fit"
+        ]
+      }
+    },
+    "gradient-public-market-policy-rebalance": {
+      "illustrative": {
+        "required_tools": ["list_public_market_portfolios", "get_public_market_portfolio", "get_public_market_portfolio_analytics"],
+        "required_probe_ids": [
+          "public_market_example", "public_market_holdings", "public_market_policy", "public_market_policy_versions",
+          "public_market_model_comparison", "public_market_rebalance_proposal"
+        ]
+      }
+    },
     "gradient-portfolio-import": {
       "governed": {
         "required_tools": [
@@ -1895,6 +1914,171 @@
         "sources",
         "rows"
       ]
+    },
+    {
+      "id": "public_market_example",
+      "set": "public-market-portfolios",
+      "tool": "list_public_market_portfolios",
+      "depends_on": ["orgs"],
+      "args": {"organization_id": "<orgs:selected_organization.id>"},
+      "required": ["status", "reason", "access_mode", "portfolios", "portfolio_provenance.source"],
+      "public_market_example_lookup": true,
+      "envelope": false
+    },
+    {
+      "id": "public_market_holdings",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "holdings"},
+      "required": ["holdings[0].position", "portfolio_provenance.revision"],
+      "equals": {"view": "holdings", "status": "available", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative", "portfolio.holding_count": 22, "coverage.total_holding_count": 22, "coverage.covered_holding_count": 22},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "envelope": false
+    },
+    {
+      "id": "public_market_changes",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "changes"},
+      "required": ["coverage", "coverage_gaps", "observations"],
+      "equals": {"view": "changes", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative", "baselines_advanced": false, "coverage.covered_holding_count": 0},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "equals_one_of": {
+        "status": ["partial", "unavailable"],
+        "reason": ["missing_baselines", "incomplete_coverage", "unsupported_holdings"]
+      },
+      "envelope": false
+    },
+    {
+      "id": "public_market_digest",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "digest"},
+      "required": ["revision", "assessment.state"],
+      "equals": {"view": "digest", "status": "unavailable", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative", "assessment.state": "not_assessed", "acknowledged": false, "changes": [], "policy_alerts": []},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "unavailable_reasons": ["assessment_pending", "missing_baselines"],
+      "envelope": false
+    },
+    {
+      "id": "public_market_policy",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "policy"},
+      "required": ["policy_revision", "checks"],
+      "non_null": ["policy"],
+      "equals": {"view": "policy", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative"},
+      "equals_one_of": {"status": ["available", "partial"]},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "envelope": false
+    },
+    {
+      "id": "public_market_policy_versions",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "policy_versions"},
+      "required": ["updated_at", "policy_revision"],
+      "equals": {"view": "policy_versions", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative", "policy_status": "draft", "current_version_number": null, "versions": []},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "unavailable_reasons": ["policy_unavailable", "missing_policy"],
+      "envelope": false
+    },
+    {
+      "id": "public_market_exposure",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio_analytics",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "exposure"},
+      "required": ["coverage", "analytics.invested_weight_decimal"],
+      "equals": {"view": "exposure", "status": "available", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative", "analytics.basis": "saved_position_weights"},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "envelope": false
+    },
+    {
+      "id": "public_market_relative_return",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio_analytics",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "relative_return"},
+      "required": ["coverage", "analytics"],
+      "equals": {"view": "relative_return", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative"},
+      "equals_when_available": {"analytics.basis": "current_weights_replay"},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "unavailable_reasons": ["missing_price_history", "stale_price_history", "insufficient_observations"],
+      "envelope": false
+    },
+    {
+      "id": "public_market_expected_statistics",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio_analytics",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "expected_statistics"},
+      "required": ["coverage", "analytics"],
+      "equals": {"view": "expected_statistics", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative"},
+      "equals_when_available": {"analytics.basis": "modeled_cma", "analytics.currency": "USD", "analytics.issuer_specific_risk": "excluded"},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "unavailable_reasons": ["assumptions_unavailable", "missing_price_history"],
+      "envelope": false
+    },
+    {
+      "id": "public_market_drawdown_simulation",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio_analytics",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "drawdown_simulation"},
+      "required": ["coverage", "analytics"],
+      "equals": {"view": "drawdown_simulation", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative"},
+      "equals_when_available": {"analytics.basis": "modeled_drawdown"},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "unavailable_reasons": ["assumptions_unavailable", "simulation_unavailable", "missing_price_history"],
+      "envelope": false
+    },
+    {
+      "id": "public_market_signal_fit",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio_analytics",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "signal_fit", "dimension": "sector"},
+      "required": ["coverage", "analytics"],
+      "equals": {"view": "signal_fit", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative"},
+      "equals_when_available": {"analytics.basis": "saved_holdings_signal_fit", "analytics.dimension": "sector"},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "unavailable_reasons": ["missing_signals", "insufficient_signal_coverage"],
+      "envelope": false
+    },
+    {
+      "id": "public_market_model_comparison",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio_analytics",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "model_comparison"},
+      "required": ["coverage", "analytics.model_portfolio_id", "analytics.rows"],
+      "equals": {"view": "model_comparison", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative", "analytics.basis": "saved_model_weights"},
+      "equals_one_of": {"status": ["available", "partial"]},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "approx": {
+        "analytics.overlap_weight_decimal": {"expected": 0.98, "absolute_tolerance": 1e-8, "unit": "decimal_fraction"},
+        "analytics.one_way_turnover_decimal": {"expected": 0.02, "absolute_tolerance": 1e-8, "unit": "decimal_fraction"}
+      },
+      "envelope": false
+    },
+    {
+      "id": "public_market_rebalance_proposal",
+      "set": "public-market-portfolios",
+      "tool": "get_public_market_portfolio_analytics",
+      "depends_on": ["orgs", "public_market_example"],
+      "args": {"organization_id": "<orgs:selected_organization.id>", "public_market_portfolio_id": "<public_market_example:selected_example_id>", "view": "rebalance_proposal", "mode": "to_target", "account_value_usd": 1000000, "starting_cash_usd": 20000, "trading_cost_bps": 10},
+      "required": ["coverage", "analytics"],
+      "equals": {"view": "rebalance_proposal", "portfolio.record_kind": "example", "portfolio.access_mode": "illustrative", "research_only": true},
+      "equals_when_available": {"analytics.basis": "hypothetical_rebalance", "analytics.mode": "to_target"},
+      "equals_args": {"portfolio.public_market_portfolio_id": "public_market_portfolio_id"},
+      "unavailable_reasons": ["rebalance_unavailable", "missing_price_history", "stale_price_history"],
+      "envelope": false
     },
     {
       "id": "portfolio_import_capabilities",

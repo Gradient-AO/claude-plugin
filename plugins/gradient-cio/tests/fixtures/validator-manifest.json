@@ -1,4 +1,12 @@
 {
+  "gradient-public-market-portfolio-review": {
+    "validator": "skills/gradient-public-market-portfolio-review/scripts/validate_public_market_review.py",
+    "fixtures": ["public-market-portfolio-review.json"]
+  },
+  "gradient-public-market-policy-rebalance": {
+    "validator": "skills/gradient-public-market-policy-rebalance/scripts/validate_public_market_policy.py",
+    "fixtures": ["public-market-policy-rebalance.json"]
+  },
   "gradient-decision-ic-memo": {
     "validator": "skills/gradient-decision-ic-memo/scripts/validate_memo.py",
     "fixtures": [
