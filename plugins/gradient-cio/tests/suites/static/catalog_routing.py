@@ -18,7 +18,7 @@ def catalog_routing_checks():
     theme_version = theme_match.group(1) if theme_match else ""
     check(bool(theme_version), "shared report theme declares THEME_VERSION")
     skills = sorted(p for p in (ROOT / "skills").iterdir() if (p / "SKILL.md").exists())
-    check(len(skills) == 18, f"exactly 18 shipped skills found ({len(skills)})")
+    check(len(skills) == 20, f"exactly 20 shipped skills found ({len(skills)})")
     release_references = [
         json.loads(
             (skill / "references" / "plugin-release.json").read_text(

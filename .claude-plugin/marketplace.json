@@ -6,8 +6,8 @@
     {
       "name": "gradient-cio",
       "source": "./plugins/gradient-cio",
-      "description": "Portfolio analytics, Quick Take canvases, allocation studies, attribution, investment decisions, manager evaluation, private-markets PME, governed portfolio import, and setup with branded report and social-content tooling.",
-      "version": "6.17.10",
+      "description": "Portfolio analytics, Public Market Portfolio reviews and policy scenarios, Quick Take canvases, allocation studies, attribution, investment decisions, manager evaluation, private-markets PME, governed portfolio import, and setup.",
+      "version": "6.18.1",
       "homepage": "https://www.gradientcio.com/claude"
     }
   ]

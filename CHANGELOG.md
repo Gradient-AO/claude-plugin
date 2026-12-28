@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.18.1
+- Added regression coverage for ODD and DDQ report validators, including evidence sourcing, layout, DDQ fund-split boundaries, and CLI errors. Validator behavior is unchanged.
+- Client update: `/plugin marketplace update gradientcio`
+
+## 6.18.0
+- Added dedicated stock and ETF portfolio review and policy/rebalance skills, with branded PDF and PowerPoint delivery.
+- Added menu and readiness checks for Public Market Portfolios and an opt-in, read-only canonical example probe. Default setup does not read client holdings or require the new views.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.17.10
 - Fixed Risk Pulse to accept current and degraded GRIP readings while retaining compatibility with legacy `available` payloads.
 - Client update: `/plugin marketplace update gradientcio`

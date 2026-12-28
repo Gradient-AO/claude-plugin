@@ -26,6 +26,7 @@ REQUIREMENTS = (
 GROUP_ORDER = (
     "Start",
     "Portfolio reports",
+    "Public Market Portfolios",
     "Decisions",
     "Managers",
     "Quick Takes",
@@ -35,6 +36,7 @@ EXAMPLES = {
     "Start": "Show the GradientCIO workflow menu.",
     "Quick Takes": "Create a Portfolio Lens Quick Take on a global 60/40.",
     "Portfolio reports": "Review our total portfolio for the quarter.",
+    "Public Market Portfolios": "Review my stock and ETF portfolio and flag recent filing changes.",
     "Decisions": "Draft an IC memo for this allocation change.",
     "Managers": "Assess this manager against its benchmark.",
     "On hold": "Show workflows currently on hold.",

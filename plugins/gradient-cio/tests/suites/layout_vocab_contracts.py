@@ -50,6 +50,8 @@ TRACKED_BUDGETS = (
     ROOT / "skills" / "gradient-allocation-study" / "references" / "layout-budget.json",
     ROOT / "skills" / "gradient-liquidity-pacing" / "references" / "layout-budget.json",
     ROOT / "skills" / "gradient-portfolio-review" / "references" / "layout-budget.json",
+    ROOT / "skills" / "gradient-public-market-portfolio-review" / "references" / "layout-budget.json",
+    ROOT / "skills" / "gradient-public-market-policy-rebalance" / "references" / "layout-budget.json",
     ROOT / "skills" / "gradient-setup" / "references" / "layout-budget.json",
 )
 

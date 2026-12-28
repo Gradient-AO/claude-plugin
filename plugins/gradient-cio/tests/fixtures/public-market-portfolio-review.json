@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "mode": "review",
+    "eyebrow": "Public Market Portfolio Review",
+    "header_label": "Public Market Review",
+    "title": "Example Public Market Portfolio",
+    "subtitle": "Stock and ETF monitoring brief",
+    "running_head": "Example Public Market Portfolio",
+    "data_as_of": "2025-01-01",
+    "cover_facts": [["Policy benchmark", "VTI"]],
+    "cover_disclosure": "Illustrative sample · not client data",
+    "data_scope_banner": "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers",
+    "data_basis": "gradient_governed",
+    "signal": {"level": "partial", "label": "Holdings are visible but filing baselines are unavailable"},
+    "completeness": {"used": 1, "expected": 5, "state": "partial"}
+  },
+  "executive": {
+    "bottom_line": "The example holds 22 stock and ETF positions [S1]. Filing baselines are unavailable [S2]. Do not infer account performance or unchanged filings."
+  },
+  "sections": [
+    {"id": "executive", "num": "1", "title": "Executive Portfolio Assessment", "blocks": [
+      {"type": "text", "text": "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers"}
+    ]},
+    {"num": "2", "title": "Holdings and Exposure", "kicker": "Holdings are available on a saved-weight basis", "blocks": [
+      {"type": "coverage", "items": [{"name": "Saved holdings", "status": "available", "note": "22 positions [S1]"}]},
+      {"type": "callout", "role": "analysis", "title": "Analysis — Weight basis matters", "text": "Saved weights show intended exposure, not executed trades [S1]."}
+    ]},
+    {"num": "3", "title": "Filing Changes and Digest", "blocks": [
+      {"type": "callout", "title": "Not available — no filing baselines", "text": "The response reports missing_baselines; no baseline advanced [S2]."}
+    ]},
+    {"num": "4", "title": "Benchmark Replay", "kicker": "The replay cannot be assessed", "blocks": [
+      {"type": "callout", "title": "Not available — price history missing", "text": "The current-weights replay is not realized performance [S3]."},
+      {"type": "callout", "role": "analysis", "title": "Analysis — No replay conclusion", "text": "A suitable common price window is required for a benchmark comparison [S3]."}
+    ]},
+    {"num": "5", "title": "Modeled Return and Drawdown", "kicker": "No forward estimate is shown", "blocks": [
+      {"type": "callout", "title": "Not available — assumptions not loaded", "text": "USD CMA models have issuer-specific risk excluded [S4]."},
+      {"type": "callout", "role": "analysis", "title": "Analysis — Model the risks separately", "text": "Do not infer an expected return from the saved weights [S1][S4]."}
+    ]},
+    {"num": "6", "title": "Signal Fit", "kicker": "The signal snapshot is missing", "blocks": [
+      {"type": "callout", "title": "Not available — no sector signal snapshot", "text": "Missing signal coverage is not a neutral signal [S5]."},
+      {"type": "callout", "role": "analysis", "title": "Analysis — Wait for a snapshot", "text": "Obtain a dated sector observation before drawing conclusions [S5]."}
+    ]},
+    {"num": "7", "title": "Follow-ups", "blocks": [
+      {"type": "text", "text": "Review data coverage before discussing a benchmark replay [S3]."}
+    ]},
+    {"num": "A", "title": "Appendix — Sources and methods", "blocks": [
+      {"type": "table", "columns": ["Tag", "Evidence", "Basis", "Tool / view", "Key parameters", "As of", "Data scope", "Validation", "Digest"], "rows": [
+        ["S1", "Saved holdings", "gradient_tool", "get_public_market_portfolio / holdings", "Canonical example", "2025-01-01", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "passed", "sha256:1111111111111111111111111111111111111111111111111111111111111111"],
+        ["S2", "Filing coverage", "gradient_tool", "get_public_market_portfolio / changes", "Canonical example", "2025-01-01", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "unavailable — missing_baselines", "sha256:2222222222222222222222222222222222222222222222222222222222222222"],
+        ["S3", "Current-weights replay", "gradient_tool", "get_public_market_portfolio_analytics / relative_return", "VTI benchmark", "Not available — no matched window", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "unavailable — missing_price_history", "sha256:3333333333333333333333333333333333333333333333333333333333333333"],
+        ["S4", "Modeled statistics", "gradient_tool", "get_public_market_portfolio_analytics / expected_statistics", "Baseline assumptions", "Not available — assumptions not loaded", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "unavailable — assumptions_unavailable", "sha256:4444444444444444444444444444444444444444444444444444444444444444"],
+        ["S5", "Sector fit", "gradient_tool", "get_public_market_portfolio_analytics / signal_fit", "dimension=sector", "Not available — no snapshot", "Illustrative, Gradient Maintained — demo data, not the client's holdings or managers", "unavailable — missing_signals", "sha256:5555555555555555555555555555555555555555555555555555555555555555"]
+      ]},
+      {"type": "kv", "title": "Evidence boundaries", "rows": [
+        ["Positions", "Illustrative saved weights; not reconstructed account history"],
+        ["Filing coverage", "No saved filing baselines or unread alerts were verified"],
+        ["Benchmark and signals", "No matched observation window or dated sector snapshot"],
+        ["Forward model", "Assumptions were not loaded; no statistics or forecasts are shown"]
+      ]}
+    ]}
+  ]
+}

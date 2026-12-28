@@ -12,6 +12,7 @@ catalog at `${CLAUDE_PLUGIN_ROOT}/shared/public-tools.json`.
   two builder/compute pairs), outside minimum readiness and not run by default.
 - `construction-private-markets`: 1 mode-specific holdings read.
 - `portfolio-import-governed`: 11 schema-driven import calls.
+- `public-market-portfolios`: 13 example-only read probes, outside minimum readiness and off by default.
 
 Do not probe Blocked or Paused workflows. The capabilities summary probe
 checks the advertised hold without invoking diligence tools. The GRIP probe
@@ -61,6 +62,30 @@ unavailable, fails provenance validation, or has no session, record the
 builder failure (including any reason, error code, HTTP status, and request
 ID) and do not call its dependent compute. Each compute requires
 `has_sufficient_data: true`. These diagnostics do not change Core readiness.
+
+## Optional Public Market Portfolios diagnostics
+
+Use the selected `organization_id` on discovery and every dependent read.
+Verify usable `publicMarketPortfolios` capability and the installed view
+schemas, and check any view-specific scope (filing changes/digest require
+`public-equity:read`). Save the list as `public_market_example.json`.
+Argument resolution selects the unique `record_kind: "example"` row with
+`access_mode: "illustrative"`, not the first row or an assumed UUID. If the
+live list has no example, record **not run** for the diagnostic; do not
+open saved holdings or substitute a live record. An illustrative list with no
+canonical example is a contract failure.
+
+Run the resolved read probes and validate the saved responses. Verify each
+skill's `illustrative` mode with `--validate-mode`: `gradient-public-market-portfolio-review`
+and `gradient-public-market-policy-rebalance`. The rebalance probe uses a fixed
+hypothetical USD scenario and the example's saved model association. Pricing
+pending honors `retry_after` and allows only one retry.
+
+A probe may pass with a specifically allowed typed unavailable reason: e.g.,
+example filing baselines or policy approval history do not exist. Preserve
+the reason in the report. An unavailable route is not a successful data result;
+an untyped missing field, a failed call, or fabricated example approval is not
+a contract pass. This set never verifies live holdings, pricing or approvals.
 
 ## Expected-return provenance checks
 

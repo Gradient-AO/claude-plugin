@@ -12,7 +12,7 @@ tool otherwise gives **Not ready** with the returned error code, HTTP status and
 is not entitled gives **Not licensed**: name the module.
 
 Modules (from `list_organizations.licensed_modules` and `capabilities`): `firmFundDiligence`, `research`,
-`macroDesk`, `gradientSignals`, `portfolio`, `strategyLab`.
+`macroDesk`, `gradientSignals`, `portfolio`, `publicMarketPortfolios`, `strategyLab`.
 
 Before rating any skill, validate the top-level `minimum_connector_contract` in `contracts.json`. The
 connector must advertise service version 0.12.0 or newer, compatibility epoch 4, 5, or 7, every required tool, and a
@@ -38,6 +38,8 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 | Core | gradient-tactical-dashboard | Tactical Dashboard canvas and social copy | get_macro_signals, get_capital_market_assumptions | get_the_read, get_macro_conditions, get_macro_calendar, get_regional_research | gradientSignals, research |
 | Core | gradient-ask-gradient | Ask Gradient canvas and social copy | get_macro_signals, get_capital_market_assumptions | check_portfolio_policy, get_portfolio_exposure, get_the_read, get_macro_conditions, get_macro_calendar, get_regional_research, get_public_equity_fundamentals (single-issuer research only), get_public_equity_filing_evidence | gradientSignals, research |
 | Core | gradient-portfolio-review | Brief or comprehensive portfolio review PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns | get_portfolio_attribution, get_benchmarks, get_macro_signals, get_capital_market_assumptions, list_assumption_sets | portfolio |
+| Core | gradient-public-market-portfolio-review | Stock/ETF portfolio review or meeting brief | list_public_market_portfolios, get_public_market_portfolio (`holdings`, `changes`, `digest`), get_public_market_portfolio_analytics (`exposure`, `relative_return`, `expected_statistics`, `drawdown_simulation`, `signal_fit`) | get_public_equity_fundamentals, get_public_equity_filing_evidence; filing-change views require `public-equity:read` | publicMarketPortfolios, research |
+| Core | gradient-public-market-policy-rebalance | Stock/ETF policy, model and hypothetical rebalance report | list_public_market_portfolios, get_public_market_portfolio (`holdings`, `policy`, `policy_versions`), get_public_market_portfolio_analytics (`model_comparison`, `rebalance_proposal`) | — | publicMarketPortfolios, research |
 | Core | gradient-portfolio-attribution | Single or compare-lanes attribution PDF | list_portfolios, get_portfolio_structure, get_portfolio_historical_returns, get_portfolio_attribution, get_portfolio_ex_ante_attribution | get_benchmarks, list_assumption_sets | portfolio |
 | Core | gradient-allocation-study | Total-plan or sleeve allocation study | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | get_private_markets_holdings, get_cma_consensus_check, list_assumption_sets, get_strategy_lab_simulation, get_strategy_lab_expected_statistics, get_strategy_lab_diversification, get_strategy_lab_saved_scenarios, save_strategy_lab_scenario | portfolio, research |
 | Core | gradient-liquidity-pacing | 6–10 page liquidity and pacing PDF | check_portfolio_policy, get_portfolio_exposure, get_private_markets_holdings, get_capital_market_assumptions | — | portfolio |
@@ -55,15 +57,22 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 Public-equity peer comparison is not supported. Single-issuer fundamentals are
 optional for Ask Gradient and are not part of the setup readiness probes.
 
-Public Market Portfolios is a separate, optional connector workspace. These
-tools are excluded from Core probes because they require a caller-owned saved
-stock/ETF portfolio and the active organization's eligible plan or pack.
-Use capabilities to check `list_public_market_portfolios`,
-`get_public_market_portfolio`, and `get_public_market_portfolio_analytics`
-before calling them. A pack grant does not imply Multi-Asset Portfolios
-access. For optional QA, use a synthetic portfolio in the selected workspace
-and discover its ID with the public-market list tool. Do not send a
-multi-asset portfolio ID or publish private holdings.
+Public Market Portfolios is independent of Multi-Asset Portfolio Analytics and Strategy Lab.
+Check the `publicMarketPortfolios` entitlement, capability mode, effective flag, and matching
+tool rows in the selected organization. Then check the installed view schemas. Do not assume
+connector compatibility guarantees these views, or infer access from the `portfolio` license.
+
+- **Live:** with the tools and requested views available, report live access; distinguish
+  capability readiness from untested saved-data readiness. Missing save/model/price
+  prerequisites or view-specific scopes affect the requested evidence, not the base license.
+- **Illustrative:** label **Evaluation — Illustrative, Gradient Maintained — demo data, not the client's holdings or managers**.
+  Run the optional `public-market-portfolios` probe set on request for the canonical example
+  only. A typed unavailable result can verify an example contract without verifying data
+  coverage or live access.
+- **Unavailable:** rate **Not licensed** only when the organization lacks the plan/pack
+  and has no illustrative access. Missing OAuth scope, unsupported view, missing capability
+  metadata (e.g. older connectors), or a licensed but unavailable tool is **Not ready**;
+  state the blocker. Never request saved Public Market Portfolio holdings during setup.
 
 ## MCP evidence and analytics expansion
 

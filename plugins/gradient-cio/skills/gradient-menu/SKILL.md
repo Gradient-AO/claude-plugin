@@ -37,6 +37,13 @@ this static catalog.
 
 The generated catalog below is the installed workflow inventory, not evidence
 that every command is usable by the current caller. Filter it before replying.
+For Public Market Portfolios, verify `publicMarketPortfolios` and check the installed
+schemas for the required views; compact tool names alone do not prove view support.
+Use summary capabilities in the confirmed organization if compact detail does not
+give the access basis. Show illustrative-only workflows as **Illustrative evaluation**
+and don't imply they can read a client portfolio. Use the stock/ETF review command
+for monitoring and the policy/rebalance command for policy, models and scenarios;
+keep Multi-Asset reviews in Portfolio reports.
 
 For a plugin version or update-status request, read
 `references/plugin-release.json` and report its `release_version` as the
@@ -61,6 +68,12 @@ Example: “Show the GradientCIO workflow menu.”
 - `/gradient-cio:gradient-portfolio-import` [Requires import scope (`portfolio:import`)] — Stage governed portfolio records for Gradient UI review or exact-preview confirmation. Next: gradient-portfolio-review.
 
 Example: “Review our total portfolio for the quarter.”
+
+## Public Market Portfolios
+- `/gradient-cio:gradient-public-market-portfolio-review` — Review stock and ETF exposures, filing changes, risk and Signal Fit. Next: gradient-public-market-policy-rebalance.
+- `/gradient-cio:gradient-public-market-policy-rebalance` — Check policy, compare models and test a hypothetical rebalance. Next: gradient-public-market-portfolio-review.
+
+Example: “Review my stock and ETF portfolio and flag recent filing changes.”
 
 ## Decisions
 - `/gradient-cio:gradient-decision-ic-memo` — Produce a sourced decision memo with recommendation and requested vote.
