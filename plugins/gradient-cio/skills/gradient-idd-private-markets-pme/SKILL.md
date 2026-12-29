@@ -25,13 +25,17 @@ Assess one private fund from dated cash flows against returned public-market ben
 ## Non-negotiable rules
 
 - Read `${CLAUDE_PLUGIN_ROOT}/shared/contracts/idd-methodology.md` before analysis and use only server-returned values.
-- Read `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md` before using Portfolio Analytics or Strategy Lab tools.
+- Read `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md`. In the selected organization, confirm usable
+  Portfolio Analytics (`portfolio`) and Investment Due Diligence (`strategyLab`) and the builder/evaluator
+  tool rows before collecting inputs. Allocation Strategy alone does not permit the shared builder to open
+  `private-markets-pme`. An illustrative mode cannot establish live PME readiness or stand in for the
+  user's commitment.
 - Read `references/data-map.md` and `references/analysis-examples.md` before collection and analysis.
 - Resolve one canonical `portfolio_id` and one canonical `commitment_id`; do not substitute a return-series, fund, manager, or benchmark ID.
 - Resolve the commitment by matching both returned `manager_name` and returned `commitment_name`. Never resolve on either name alone.
 - Treat `get_portfolio_exposure.pme_ready` and `cash_flow_coverage` as the readiness gate before holdings collection or benchmark discovery.
 - Select one primary benchmark first and, only after a successful primary path, one distinct sensitivity benchmark from `get_benchmarks`; record each returned ID and the rationale for its selection.
-- Never substitute a Strategy Lab demo-series ID, including an ID from `get_benchmarks.demo_set`, for a returned `commitment_id` or selected catalog `benchmark_id`.
+- Never substitute a demo-series ID, including an ID from `get_benchmarks.demo_set`, for a returned `commitment_id` or selected catalog `benchmark_id`.
 - Preserve methods, units, dates, observations, coverage, truncation, and request IDs.
 - Holdings and ILPA company detail provide context only. Never pass holdings or ILPA values into the PME calculator or use them to replace PME output.
 - Do not rank quality, recommend a hire, or turn missing evidence into a neutral result.
@@ -54,6 +58,7 @@ Follow the tool order and source roles in `references/data-map.md`:
 ```json
 {
   "domain": "private-markets-pme",
+  "organization_id": "<selected organization_id>",
   "portfolio_id": "<canonical portfolio_id>",
   "commitment_id": "<canonical commitment_id>",
   "benchmark_id": "<that run's benchmark_id>",

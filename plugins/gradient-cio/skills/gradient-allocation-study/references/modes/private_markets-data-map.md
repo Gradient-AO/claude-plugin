@@ -62,7 +62,7 @@ fields, and never compare or conflate the two excess values.
 |---|---|---|
 | Macro regime | `get_macro_signals`; `view: gradient_signal`, plus `view: regime_state` when available | Preserve GRIP availability/degradation reasons and returned regime status; context only, never a forecast |
 | Manager shortlist | Return-based comparison through `gradient-manager-evaluation` only when the user supplies canonical candidate series IDs | Discovery and Form ADV screening are unavailable during the product hold |
-| Selected-series robustness | Follow `module-scope.md`: resolve authorized `return_series_ids`, build the session with any required benchmark field, then run with the returned session unchanged. | Optional sandbox only; never pass `portfolio_id` |
+| Selected-series diagnostics | Follow `module-scope.md`: verify `allocationStrategy` and the matching tool rows, resolve authorized `return_series_ids`, and build the matching session with any required benchmark field. Run with the returned session unchanged. | Optional sandbox only; never pass `portfolio_id` |
 | User documents | IPS, pacing plan, cash-flow forecast or consultant recommendation | Tag as user document with document date and scope |
 
 ## Fallbacks

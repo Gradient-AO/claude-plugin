@@ -18,12 +18,12 @@ metadata:
 # Gradient setup and readiness check
 
 Before using any expected return, excess return, or Sharpe ratio, read `${CLAUDE_PLUGIN_ROOT}/shared/contracts/expected-return-sources.md` and apply its labels.
-Use when the user is new to the Gradient skills, says "set up Gradient", "get started", "is Gradient connected", "what is ready for my organization", "check my access", "health check", "self-test", or another Gradient skill fails because the connector is missing, unauthorized or returning errors. For only "what can I do?" or
-"show commands", use `gradient-menu`. Also use this readiness check after a plugin update.
-The deliverable is a short branded **"Gradient Readiness Report"**, plus a three-line chat summary and two or
-three prompts the user can try next. Keep the language plain: the reader may not be technical.
-Read `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md`. Report Portfolio Analytics, Strategy Lab and Public Market
-Portfolios separately; their IDs and access grants are not interchangeable.
+Use for setup, access checks, connector errors, self-tests, or after a plugin update. For a command list,
+use `gradient-menu`. Deliver a short, branded **Gradient Readiness Report**, a three-line chat summary,
+and two or three prompts to try next.
+Read `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md`. Report Portfolio Analytics, Public Market Portfolios,
+Investment Due Diligence (`strategyLab`), and Allocation Strategy (`allocationStrategy`) separately. Do not treat
+shared Analysis Inputs or session helper availability as access to both workspaces.
 ## 1. Connection
 1. Check that GradientCIO tools are available (search for `GradientCIO`). If none appear, the connector is not
    connected. The plugin bundles it (`https://mcp.gradientcio.com/mcp`), so tell the user to open their connector
@@ -48,12 +48,9 @@ Portfolios separately; their IDs and access grants are not interchangeable.
    - per tool: `entitled`, `available`, `scoped`, `healthy`, `data_ready`, `availability_reason` (when present; summary rows for scope-gated tools may omit `availability_reason` while populating `missing_oauth_scopes`),
      `missing_oauth_scopes`;
    - `coverage[]`: domain, status (`available`, `conditional`, `unavailable`), `as_of`.
-   Summary intentionally omits per-backend readiness. Request `detail: "full"` only with an explicit
-   `tools` array of up to 10 names when diagnosing those details; pass `tools: []` for chart packs only.
    Verify that the returned `organization_context.clerk_organization_id` matches the selected organization.
-   If a probe returns assumption-set metadata, `selection_basis: "none"` with a system baseline means a default
-   fallback, not an explicit or saved selection. An assumption-set catalog has no aggregate data vintage;
-   do not present its retrieval time as the assumptions' source date.
+   `selection_basis: "none"` with a system baseline is a fallback. An assumption-set catalog has no
+   aggregate data vintage; its retrieval time is not a source date.
 2. Save the summary response, then validate the machine-readable `minimum_connector_contract` in
    `references/contracts.json`:
 
@@ -63,7 +60,8 @@ Portfolios separately; their IDs and access grants are not interchangeable.
    ```
 
    This requires service version 0.12.0 or newer, compatibility epoch 4, 5, or 7, every required public tool, and a
-   coherent `capability_access_modes` map whose modes agree with `effective_capabilities`.
+   coherent `capability_access_modes` map whose modes agree with `effective_capabilities`. Require both split
+   capability keys in all three maps; supported epochs alone do not prove the split.
    On failure, stop before skill or probe execution, mark the connector `not_ready`, quote the validator
    failure, and tell the user to update or reconnect GradientCIO. Do not replace missing connector
    calculations with local calculations.
@@ -84,16 +82,16 @@ Portfolios separately; their IDs and access grants are not interchangeable.
 5. Report status from `references/skill-requirements.md`; omit dates and do not invoke Blocked or Paused workflows. Manager evaluation requires live-series discovery; known-ID analytics do not suffice. It is a product—not connection, OAuth, or setup—limitation.
 ## 3. Contract self-test
 Run `references/contract-checks.md`: **standard** for quick Core readiness, **full read** for self-tests and plugin updates.
-The default matrix is 36 active Core read calls (3 standard, 32 full, and the 1 private-markets construction probe), or 47 with import probes. The optional PME diagnostics add a paginated fixture lookup and up to four builder/compute calls. For automation see `references/health-check.md`.
+The default matrix declares up to 36 Core reads (3 standard, 32 full, and 1 private-markets construction probe), or 47 with import probes. The optional PME diagnostics add a paginated fixture lookup and up to four builder/compute calls. For automation see `references/health-check.md`.
 Only run the optional `public-market-portfolios` probe set on request. It uses the canonical example only, never a
 saved client portfolio. Follow `references/contract-checks.md` for the two `illustrative` mode checks and typed outcomes.
 The 11 optional **portfolio-import-governed** probes require an authorized source, one provider/account, and one
 existing destination. Follow the detailed import contract in `references/contract-checks.md`. Readiness stops after
 preview and session/history reads; never commit or roll back as part of setup.
-The full set must verify expected-return provenance inputs for policy
-(`user × policy_targets`), ex-ante attribution
-(`user × current_actual` and `cma_implied × current_actual`), and CMA portfolio analytics
-(`cma_implied × policy_targets` for this governed probe), plus Strategy Lab demo session and expected-statistics illustrative provenance (`provenance.data_scope.kind = "illustrative"`). These demo probes cannot verify live organization-owned series. For each probe, record pass, fail (with error code and HTTP status) or not run (state the entitlement, access or fixture prerequisite), and the
+Verify expected-return bases and selected-series illustrative provenance as specified in
+`references/contract-checks.md`. Run each selected-series probe only when its workspace and tool rows
+allow it; demos cannot verify live organization-owned series. For each probe, record pass,
+fail (with error code and HTTP status) or not run (state the entitlement, access or fixture prerequisite), and the
 response `as_of`. Resolve `depends_on` arguments with `check_contract.py --resolve-args`, adding `--organization-id <selected ID>` for a multi-org response. Do not copy or invent chained IDs.
 
 For a saved response file you can check required paths with
@@ -137,11 +135,11 @@ Sections (soft target 4–5 pages; hard ceiling 7):
    runtime readiness for Core skills. Use full-width tables. Do not pair them in `two_col`; three columns
    are too narrow side by side. Each uses Skill, What it produces, and Note;
    status is explicit in the table title or a chip when needed. For the IC memo,
-   show Portfolio Analytics core readiness and `Strategy Lab supplement: <Ready
-   / Not licensed (optional) / Unavailable (optional)>` separately. A missing
-   Strategy Lab supplement makes the IC memo Partly available, not Not licensed.
+   show Portfolio Analytics core readiness and separate Allocation Strategy and Investment Due Diligence
+   supplement statuses. A missing relevant supplement makes the IC memo Partly available, not Not licensed.
 3. **Access and data** — `coverage` block for data domains; kv block for organization, role, licensed modules,
-   roster capacity, and availability of the first portfolio's five opt-in exposure sections.
+   roster capacity, and availability of the first portfolio's five opt-in exposure sections. Show the commercial
+   grant and access mode independently for Investment Due Diligence and Allocation Strategy.
 4. **Connection checks** — kicker gives the pass count as a sentence; table: Check, Tool, Result (chip), As of,
    Note with `widths` `["16%","28%","12%","12%","32%"]` and `nowrap: [3]`. Then a `findings` block listing
    new failures only (severity high when a core skill is blocked, medium otherwise).

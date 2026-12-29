@@ -12,11 +12,13 @@ tool otherwise gives **Not ready** with the returned error code, HTTP status and
 is not entitled gives **Not licensed**: name the module.
 
 Modules (from `list_organizations.licensed_modules` and `capabilities`): `firmFundDiligence`, `research`,
-`macroDesk`, `gradientSignals`, `portfolio`, `publicMarketPortfolios`, `strategyLab`.
+`macroDesk`, `gradientSignals`, `portfolio`, `publicMarketPortfolios`, `strategyLab` (Investment Due
+Diligence), `allocationStrategy` (Allocation Strategy).
 
 Before rating any skill, validate the top-level `minimum_connector_contract` in `contracts.json`. The
-connector must advertise service version 0.12.0 or newer, compatibility epoch 4, 5, or 7, every required tool, and a
-coherent `capability_access_modes` map. The contract's required probes must remain internally valid. A
+connector must advertise service version 0.12.0 or newer, compatibility epoch 4, 5, or 7, every required tool, and
+the split capability keys in all three coherent capability maps. Epoch support alone does not establish support
+for the licensing split. The contract's required probes must remain internally valid. A
 connector-contract failure is **Not ready**: stop before running skills or probes, request a connector update
 or reconnect, and do not substitute local calculations.
 
@@ -37,13 +39,13 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 | Core | gradient-signal-spotlight | Signal Spotlight canvas and social copy | get_macro_signals | get_macro_conditions, get_macro_calendar | gradientSignals |
 | Core | gradient-tactical-dashboard | Tactical Dashboard canvas and social copy | get_macro_signals, get_capital_market_assumptions | get_the_read, get_macro_conditions, get_macro_calendar, get_regional_research | gradientSignals, research |
 | Core | gradient-ask-gradient | Ask Gradient canvas and social copy | get_macro_signals, get_capital_market_assumptions | check_portfolio_policy, get_portfolio_exposure, get_the_read, get_macro_conditions, get_macro_calendar, get_regional_research, get_public_equity_fundamentals (single-issuer research only), get_public_equity_filing_evidence | gradientSignals, research |
-| Core | gradient-portfolio-review | Brief or comprehensive portfolio review PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns | get_portfolio_attribution, get_benchmarks, get_macro_signals, get_capital_market_assumptions, list_assumption_sets | portfolio |
+| Core | gradient-portfolio-review | Brief or comprehensive portfolio review PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns | get_portfolio_attribution, get_benchmarks, get_macro_signals, get_capital_market_assumptions, list_assumption_sets; selected-series diagnostics by workspace in comprehensive mode | portfolio |
 | Core | gradient-public-market-portfolio-review | Stock/ETF portfolio review or meeting brief | list_public_market_portfolios, get_public_market_portfolio (`holdings`, `changes`, `digest`), get_public_market_portfolio_analytics (`exposure`, `relative_return`, `expected_statistics`, `drawdown_simulation`, `signal_fit`) | get_public_equity_fundamentals, get_public_equity_filing_evidence; filing-change views require `public-equity:read` | publicMarketPortfolios, research |
 | Core | gradient-public-market-policy-rebalance | Stock/ETF policy, model and hypothetical rebalance report | list_public_market_portfolios, get_public_market_portfolio (`holdings`, `policy`, `policy_versions`), get_public_market_portfolio_analytics (`model_comparison`, `rebalance_proposal`) | — | publicMarketPortfolios, research |
 | Core | gradient-portfolio-attribution | Single or compare-lanes attribution PDF | list_portfolios, get_portfolio_structure, get_portfolio_historical_returns, get_portfolio_attribution, get_portfolio_ex_ante_attribution | get_benchmarks, list_assumption_sets | portfolio |
-| Core | gradient-allocation-study | Total-plan or sleeve allocation study | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | get_private_markets_holdings, get_cma_consensus_check, list_assumption_sets, get_strategy_lab_simulation, get_strategy_lab_expected_statistics, get_strategy_lab_diversification, get_strategy_lab_saved_scenarios, save_strategy_lab_scenario | portfolio, research |
+| Core | gradient-allocation-study | Total-plan or sleeve allocation study | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | get_private_markets_holdings, get_cma_consensus_check, list_assumption_sets; Allocation Strategy: get_strategy_lab_simulation, get_strategy_lab_expected_statistics, get_strategy_lab_diversification, get_strategy_lab_saved_scenarios, save_strategy_lab_scenario (only for separately requested and confirmed saves) | portfolio, research; allocationStrategy optional |
 | Core | gradient-liquidity-pacing | 6–10 page liquidity and pacing PDF | check_portfolio_policy, get_portfolio_exposure, get_private_markets_holdings, get_capital_market_assumptions | — | portfolio |
-| Core | gradient-decision-ic-memo | IC memo PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | Strategy Lab supplement (`get_return_series`, `get_strategy_lab_expected_statistics`, `get_strategy_lab_relative_return`, `get_strategy_lab_date_window_robustness`, `get_strategy_lab_manager_comparison`); missing makes the memo Partial | portfolio, research |
+| Core | gradient-decision-ic-memo | IC memo PDF | list_portfolios, get_portfolio_structure, get_portfolio_exposure, check_portfolio_policy, get_portfolio_historical_returns, get_portfolio_attribution, get_capital_market_assumptions | Allocation Strategy: get_strategy_lab_expected_statistics, get_strategy_lab_relative_return; Investment Due Diligence: get_strategy_lab_date_window_robustness, get_strategy_lab_manager_comparison; shared get_return_series and session builder | portfolio, research; allocationStrategy and strategyLab optional |
 | Blocked | gradient-manager-evaluation | Single, fit or named-manager comparison PDF | — | — | Product limitation: eligible live manager return-series discovery unavailable (`manager_return_series_discovery_unavailable`); known-ID point reads and analytics do not prove complete readiness |
 | Core | gradient-idd-private-markets-pme | Private-markets PME PDF or typed unavailable result | list_portfolios, get_portfolio_exposure, get_benchmarks, get_strategy_lab_session, get_strategy_lab_private_markets_pme | get_private_markets_holdings | portfolio, strategyLab |
 | Core | gradient-portfolio-import | Governed import preview / UI handoff | get_portfolio_import_capabilities, get_portfolio_import_schema, start_portfolio_import_session, stage_private_market_holding_records, stage_portfolio_import_records, resolve_portfolio_import_entities, confirm_portfolio_import_mappings, preview_portfolio_import, commit_portfolio_import, get_portfolio_import_session, list_portfolio_import_runs | rollback_portfolio_import_bundle for an explicit bundle rollback request only | portfolio (Requires import scope: `portfolio:import`) |
@@ -57,7 +59,8 @@ and `effective_capabilities` must equal whether that mode is not `unavailable`. 
 Public-equity peer comparison is not supported. Single-issuer fundamentals are
 optional for Ask Gradient and are not part of the setup readiness probes.
 
-Public Market Portfolios is independent of Multi-Asset Portfolio Analytics and Strategy Lab.
+Public Market Portfolios is independent of Multi-Asset Portfolio Analytics, Investment Due Diligence,
+and Allocation Strategy.
 Check the `publicMarketPortfolios` entitlement, capability mode, effective flag, and matching
 tool rows in the selected organization. Then check the installed view schemas. Do not assume
 connector compatibility guarantees these views, or infer access from the `portfolio` license.
@@ -73,6 +76,13 @@ connector compatibility guarantees these views, or infer access from the `portfo
   and has no illustrative access. Missing OAuth scope, unsupported view, missing capability
   metadata (e.g. older connectors), or a licensed but unavailable tool is **Not ready**;
   state the blocker. Never request saved Public Market Portfolio holdings during setup.
+
+Rate Investment Due Diligence (`strategyLab`) and Allocation Strategy (`allocationStrategy`)
+independently in the selected organization. Report commercial license and usable access separately,
+including any bounded evaluation. Shared Analysis Inputs and session helpers are available to callers
+with usable access to either workspace when the tool row permits it; every session or scenario domain
+still requires the capability of its owning workspace. Use `shared/module-scope.md` to select the
+capability and domain. Never offer an IDD workflow on Allocation Strategy access alone.
 
 ## MCP evidence and analytics expansion
 
@@ -132,7 +142,7 @@ series. Successful point reads, compare calls, or relative-return calls for
 already-known IDs do not prove complete readiness. This is separate from
 standalone analysis on authorized, selected organization-owned series (see
 `shared/module-scope.md`) and must not be reported as a connection, OAuth, or
-setup failure. The demo probes verify illustrative session building only; they
+setup failure. The demo probes verify only illustrative session building and expected-statistics compute; they
 do not prove live series discovery, access, or compute. Do not assign a
 resumption date for blocked or paused skills unless a confirmed date is
 supplied.
@@ -149,7 +159,8 @@ For Portfolio Analytics commitment pacing, the first `commitment_pacing` chart i
 cumulative and survives row truncation; do not infer it from a positive single-period flow. The include
 does not provide target-band Portfolio Drift.
 
-For private-markets PME, separate tool access (`portfolio` and `strategyLab`) from
+For private-markets PME, verify tool access for both Portfolio Analytics (`portfolio`) and Investment
+Due Diligence (`strategyLab`); Allocation Strategy does not grant PME. Separate those checks from
 portfolio-specific qualifying inputs: `get_portfolio_exposure` must return each exposure's `pme_ready` and
 `cash_flow_coverage` fields (`status`, `reason`, `first_flow_date`, `last_flow_date`, `flow_count`).
 When PME tools are available but a commitment has `pme_ready: false`, report the returned
@@ -169,7 +180,13 @@ Each `get_strategy_lab_private_markets_pme` result must preserve
 
 For `gradient-portfolio-import`, all eleven required tools must be advertised
 and available with `scoped: true`, and the selected source connector must be client-authorized. `portfolio:import` is advertised but not granted by default. If missing, report **Not ready — the current authorization lacks `portfolio:import`** and use the [connector's opt-in instructions](https://guides.gradientcio.com/guides/data-exchanges/claude-connector-setup#enable-portfolio-import-in-claude); do not suggest an unchanged reconnect.
-The public connector catalog (`shared/public-tools.json`, `scope: "plugin_referenced_tools"`) intentionally lists the 45 active workflow tools (including `rollback_portfolio_import_bundle` for explicit confirmed bundle rollback requests) while omitting the four legacy multi-session bundle creation, inspection, preview, and commit actions, which remain compatibility-only advertised routes outside the single-session plugin workflow. The four held operational-diligence tools (roster funds, fund monitoring, fund review, and manager diligence findings) are absent from `tools/list`; stale direct calls receive a typed non-retryable product-policy result, and `get_gradient_capabilities` retains `manager_diligence_product_hold` as the reason.
+The public connector catalog (`shared/public-tools.json`, `scope: "plugin_referenced_tools"`) includes
+`rollback_portfolio_import_bundle` for explicit confirmed bundle rollback, but omits the four compatibility-only
+multi-session bundle creation, inspection, preview, and commit actions. Registry presence of
+`list_manager_return_series` does not lift the manager-evaluation hold; setup does not invoke it.
+The four held operational-diligence tools (roster funds, fund monitoring, fund review, and manager diligence
+findings) are absent from `tools/list`. Stale direct calls return a typed non-retryable product-policy result;
+`get_gradient_capabilities` retains `manager_diligence_product_hold` as the reason.
 Pass the chosen `organization_id` from `list_organizations` to `list_portfolios`
 and `get_gradient_capabilities`. If several organizations are returned and none
 was chosen, ask before either call. The OAuth-bound context is a fallback for
@@ -276,8 +293,11 @@ rate private-markets construction **Not ready** while leaving fixed income, glob
 marketable alternatives and real assets unchanged. A callable tool returning no mapped artifact is not a
 connector failure: rate the mode Ready or Partial from its returned data coverage and use the typed
 unavailable report block.
-Rate the IC memo's Portfolio Analytics core and Strategy Lab supplement separately. Missing `strategyLab`
-makes the combined memo **Partial**, not Not licensed; report
-`Strategy Lab supplement: Not licensed (optional)`.
+Rate the IC memo's Portfolio Analytics core, Allocation Strategy supplement, and Investment Due Diligence
+supplement separately. If a relevant supplement is unavailable, rate the combined memo **Partial**, not
+Not licensed. Do not withhold the other workspace's usable evidence. Report the reason per supplement:
+**Not licensed (optional)** for confirmed lack of license and no evaluation access, **Evaluation (optional)**
+for illustrative access, or **Unavailable (optional)** for other blockers. Mark an irrelevant supplement
+not applicable.
 Without `portfolio`, the memo can still be written from user-supplied holdings and CMAs; rate the core
 **Partial** and say so.

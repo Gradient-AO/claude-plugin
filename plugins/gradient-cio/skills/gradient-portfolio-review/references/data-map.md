@@ -56,7 +56,7 @@ do not describe target-band Portfolio Drift because `commitment_pacing` does not
 For saved-portfolio forward assumptions, use `check_portfolio_policy.return_objective`,
 factor mappings and supplied weights are available, request `view:
 portfolio_analytics`; do not derive portfolio statistics by weighting CMA rows.
-Strategy Lab expected-statistics remains available only through the separately
+Allocation Strategy expected statistics remain available only through the separately
 selected-series session path below.
 
 Expected-return provenance is fixed until explicit fields ship:
@@ -74,17 +74,22 @@ separately. Apply the shared **Portfolio return reconciliation gate** to the
 portfolio-side gap before using any effects. Keep independently sourced
 historical returns even when the attribution lane is blocked.
 
-### Strategy Lab supplement
+### Optional selected-series diagnostics
 
-Use only with authorized, explicitly selected Strategy Lab return series. Follow `shared/module-scope.md`:
-build a session with the selected IDs and any required benchmark, then pass the returned session unchanged.
+Use only authorized, explicitly selected return series. Verify the selected organization's workspace
+access and tool rows, then follow `shared/module-scope.md`: build a matching domain session with the
+selected IDs and any required benchmark, then pass the returned reference or session unchanged.
 Do not pass `portfolio_id`. Load the tool schema before each call and preserve its result contract:
 
-| Need | Tool | Fields used |
+| Need | Tool | Capability |
 |---|---|---|
+| Simulation | `get_strategy_lab_simulation` | `allocationStrategy` |
+| Expected statistics | `get_strategy_lab_expected_statistics` | `allocationStrategy` |
+| Relative return | `get_strategy_lab_relative_return` | `allocationStrategy` |
+| Date-window robustness | `get_strategy_lab_date_window_robustness` | `strategyLab` |
 
 Label every result **Selected-series sandbox — not saved-portfolio analytics**.
-If no return series are selected, report `Not available — no Strategy Lab return series selected`
+If no return series are selected, report `Not available — no return series selected`
 without downgrading the Portfolio Analytics core.
 
 ### Unsupported forward analyses

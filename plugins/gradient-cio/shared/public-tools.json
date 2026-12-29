@@ -41,6 +41,7 @@
     "get_strategy_lab_simulation",
     "get_the_read",
     "list_assumption_sets",
+    "list_manager_return_series",
     "list_organizations",
     "list_portfolio_import_runs",
     "list_portfolios",

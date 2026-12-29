@@ -8,7 +8,7 @@ metadata:
   subject: "total portfolio"
   output: "review"
   menu_order: "10"
-  modules: "portfolio,research,strategyLab"
+  modules: "portfolio,research,allocationStrategy,strategyLab"
   contracts: "portfolio"
   handoffs: "gradient-portfolio-attribution,gradient-decision-ic-memo"
   modes: "brief,comprehensive"
@@ -74,9 +74,11 @@ request only the needed `get_portfolio_exposure.include` values, preserve every
 returned chart item, `render_hint`, and chart ID unchanged, and disclose
 `truncated: true`.
 
-For comprehensive collection and optional selected-series Strategy Lab calls,
-read `references/data-map.md#comprehensive-mode-collection`. Only supported
-sandbox. They never replace saved-portfolio attribution.
+For comprehensive collection and optional selected-series calls, read
+`references/data-map.md#comprehensive-mode-collection`. Gate simulation, expected statistics and
+relative return on `allocationStrategy`, and date-window robustness on `strategyLab`. Check the
+shared builder and evaluator tool rows, and keep each session in its own workspace and domain.
+Selected-series diagnostics never replace saved-portfolio attribution.
 
 Retry only once when `retryable: true`. Record error code/request ID and
 continue. Entitlement errors are Not licensed, not outages.
