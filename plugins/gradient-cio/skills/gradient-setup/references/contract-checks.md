@@ -2,7 +2,9 @@
 
 Validate `contracts.json` before running probes. The connector must satisfy
 service version 0.12.0, compatibility epoch 4, 5, or 7, and the shared active-tool
-catalog at `${CLAUDE_PLUGIN_ROOT}/shared/public-tools.json`.
+catalog at `${CLAUDE_PLUGIN_ROOT}/shared/public-tools.json`. It must report `strategyLab`
+(Investment Due Diligence) and `allocationStrategy` (Allocation Strategy) separately in all
+three capability maps.
 
 ## Probe sets
 
@@ -29,21 +31,28 @@ Verify that the managed example reports 12 required and 12 observed periods
 and that both windows end on that selected month. Do not hard-code a date or
 substitute the response retrieval date.
 
-The Strategy Lab demo probes cannot certify organization-owned series access.
+The selected-series demo probes cannot certify organization-owned series access.
 When separately verifying live series on authorized data, use the installed
 schema and `shared/module-scope.md`; never save private responses or IDs to
 the public repository.
 
-Use the advertised demo manager and benchmark `series_id` values for the
-expected-statistics builder; pass its returned session unchanged to compute.
-The separate date-windows smoke test uses only the returned `demo_set_id`
-with `envelope: "minimal"`. If the installed schema does not advertise
-`minimal`, omit the envelope argument for that smoke call. Do not use its
-session for compute or send both input forms in one builder call. Leave the
-smoke test's as-of date blank when the minimal envelope omits it.
+- **Allocation Strategy:** Check usable `allocationStrategy` and the matching tool rows.
+  Use the advertised demo manager and benchmark `series_id` values for the expected-statistics
+  builder; pass its returned session unchanged to compute.
+- **Investment Due Diligence:** Check usable `strategyLab` and the builder row. The separate
+  date-windows smoke test uses only the returned `demo_set_id` with `envelope: "full"`, as
+  declared in the manifest. Do not use its session for compute or send both input forms together.
+
+An available shared builder is not evidence that both domains can run. Skip a probe whose
+workspace or tool is unavailable; report it as **not run**, not as a failure of the other workspace.
+Argument resolution checks those prerequisites against `capabilities_summary.json` from the
+selected organization and exits 2 when access is unavailable.
 
 ## Optional PME diagnostics
 
+Verify Portfolio Analytics (`portfolio`) and Investment Due Diligence (`strategyLab`) access
+and the builder/evaluator tool rows before running this set. Allocation Strategy alone does not
+permit the `private-markets-pme` session. Use the canonical example for setup diagnostics.
 Resolve `strategy_pme_exposure` against the selected organization and sample
 portfolio. Use this dedicated, unfiltered `get_portfolio_exposure` call; the
 fixed-income `portfolio_exposure` probe cannot establish PME fixture readiness.

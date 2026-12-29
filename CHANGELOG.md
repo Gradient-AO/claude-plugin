@@ -1,5 +1,10 @@
 # Changelog
 
+## 7.0.0
+- Setup now requires the connector's split licensing metadata. `strategyLab` identifies Investment Due Diligence only, and `allocationStrategy` identifies the independent Allocation Strategy license.
+- Readiness and optional report diagnostics check the license and access mode for the selected workspace. Shared session and scenario helpers do not grant access to the other workspace. Tool names and existing product holds are unchanged.
+- Client update: `/plugin marketplace update gradientcio`
+
 ## 6.18.1
 - Added regression coverage for ODD and DDQ report validators, including evidence sourcing, layout, DDQ fund-split boundaries, and CLI errors. Validator behavior is unchanged.
 - Client update: `/plugin marketplace update gradientcio`

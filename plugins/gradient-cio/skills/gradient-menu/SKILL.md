@@ -45,6 +45,12 @@ and don't imply they can read a client portfolio. Use the stock/ETF review comma
 for monitoring and the policy/rebalance command for policy, models and scenarios;
 keep Multi-Asset reviews in Portfolio reports.
 
+For private-markets PME, confirm usable `portfolio` and `strategyLab` (Investment Due Diligence)
+in the selected organization's summary before recommending the workflow. `allocationStrategy` is
+independent and does not unlock PME, even when the shared session builder is callable. The optional
+Allocation Strategy diagnostics in allocation studies, portfolio reviews and IC memos do not gate
+those skills' saved-portfolio core. Manager evaluation and operational diligence remain on hold.
+
 For a plugin version or update-status request, read
 `references/plugin-release.json` and report its `release_version` as the
 installed overall plugin release. Do not infer the release from `SKILL.md`

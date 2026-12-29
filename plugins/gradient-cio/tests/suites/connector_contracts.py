@@ -47,6 +47,27 @@ def setup_probe_cli(*args):
     )
 
 
+def workspace_capabilities(idd, allocation, organization_id="org_example"):
+    contracts = json.loads(CONTRACTS.read_text(encoding="utf-8"))
+    tools = set(contracts["minimum_connector_contract"]["required_tools"])
+    tools.add("get_strategy_lab_private_markets_pme")
+    flags = {"portfolio": True, "strategyLab": idd, "allocationStrategy": allocation}
+    return {
+        "version": "0.12.0",
+        "contract_identity": {"compatibility_epoch": 7},
+        "organization_context": {"clerk_organization_id": organization_id},
+        "product_entitlements": dict(flags),
+        "effective_capabilities": dict(flags),
+        "capability_access_modes": {
+            capability: "live" if granted else "unavailable"
+            for capability, granted in flags.items()
+        },
+        # Deliberately advertise tools even for single-license callers: the shared
+        # builder's visibility must not authorize its other domain.
+        "tools": [{"name": tool, "available": True, "access_mode": "live"} for tool in sorted(tools)],
+    }
+
+
 def check_allocation_recipe_owner():
     step = {
         "tool": "get_capital_market_assumptions",
@@ -205,6 +226,11 @@ def health_manifest_contract():
     check(
         "get_strategy_lab_private_markets_pme" not in called_tools,
         "the one-call health manifest excludes optional PME fixture chains",
+    )
+    check(
+        "list_manager_return_series" not in called_tools
+        and {"tool": "list_manager_return_series", "reason": "safe_fixture_not_declared"} in skips,
+        "the cataloged manager series discovery tool is not probed while manager evaluation is on hold",
     )
     check(
         PUBLIC_MARKET_TOOLS.isdisjoint(called_tools)
@@ -366,9 +392,11 @@ def contract_manifest():
     normalized_requirements = " ".join(
         SKILL_REQUIREMENTS.read_text(encoding="utf-8").split()
     )
+    core_reads = sum(set_counts[name] for name in ("standard", "full", "construction-private-markets"))
+    with_import = core_reads + set_counts["portfolio-import-governed"]
     check(
-        "36 active Core read calls (3 standard, 32 full, and the 1 private-markets construction probe), or 47"
-        in normalized_setup_guidance
+        f"up to {core_reads} Core reads" in normalized_setup_guidance
+        and f"or {with_import} with import probes" in normalized_setup_guidance
         and "a paginated fixture lookup and up to four builder/compute calls"
         in normalized_setup_guidance
         and "`full`: 32 additional Core reads" in normalized_contract_guidance
@@ -389,9 +417,9 @@ def contract_manifest():
         and public_catalog.get("source")
         == "active repo contract/probe closure for mcp.gradientcio.com"
         and public_catalog.get("scope") == "plugin_referenced_tools"
-        and len(public_tools) == 55
+        and len(public_tools) == 56
         and public_tools == sorted(set(public_tools)),
-        "shared public-tool catalog contains 55 unique active tools with explicit scope",
+        "shared public-tool catalog contains 56 unique tools with explicit scope",
     )
     connector_surface = json.loads(
         (FIX / "connector-tool-surface.json").read_text(encoding="utf-8")
@@ -402,7 +430,8 @@ def contract_manifest():
         and connector_surface.get("service_version") == minimum.get("minimum_service_version")
         and connector_surface.get("compatibility_epoch")
         in [minimum["compatibility_epoch"], *minimum["also_supported_compatibility_epochs"]]
-        and len(connector_surface.get("advertised_tools", [])) == 59,
+        and len(connector_surface.get("advertised_tools", []))
+        == len(public_tools) + len(connector_surface["exclusions"]["unused_import_bundle_lifecycle"]),
         "shared public-tool catalog accounts for every advertised connector tool and explicit exclusion"
         + (f": {surface_errors}" if surface_errors else ""),
     )
@@ -470,12 +499,17 @@ def contract_manifest():
         "every active contract tool is present in the shared catalog",
     )
     check(
-        contracts.get("version") == "2026-12-16"
+        contracts.get("version") == "2026-12-28"
         and minimum.get("minimum_service_version") == "0.12.0"
         and minimum.get("compatibility_epoch") == 4
         and minimum.get("also_supported_compatibility_epochs") == [5, 7]
         and set(minimum.get("required_tools", []))
         == set(minimum.get("required_response_field_paths", {}))
+        and {
+            f"{capability_map}.{capability}"
+            for capability_map in ("product_entitlements", "effective_capabilities", "capability_access_modes")
+            for capability in ("strategyLab", "allocationStrategy")
+        } <= set(minimum["required_response_field_paths"]["get_gradient_capabilities"])
         and set(minimum.get("required_probe_ids", [])) <= probe_ids,
         "minimum connector contract pins version, tools, fields and probes",
     )
@@ -779,9 +813,9 @@ def contract_manifest():
             and probe.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
             for probe in (expected_session, date_session)
         )
-        and expected_session["depends_on"] == ["orgs", "strategy_benchmarks"]
-        and date_session["depends_on"] == ["orgs", "strategy_benchmarks"]
-        and expected_stats["depends_on"] == ["strategy_expected_statistics_session"]
+        and expected_session["depends_on"] == ["orgs", "capabilities_summary", "strategy_benchmarks"]
+        and date_session["depends_on"] == ["orgs", "capabilities_summary", "strategy_benchmarks"]
+        and expected_stats["depends_on"] == ["capabilities_summary", "strategy_expected_statistics_session"]
         and expected_stats.get("equals", {}).get("provenance.data_scope.kind") == "illustrative"
         and "cross_sectional_stats.grand_sharpe_ratio" in expected_stats.get("required", []),
         "minimum Strategy Lab session and expected-statistics probes assert illustrative provenance",
@@ -834,9 +868,9 @@ def contract_manifest():
         not in minimum.get("required_tools", [])
         and "get_strategy_lab_private_markets_pme"
         not in minimum.get("required_response_field_paths", {})
-        and by_id["strategy_pme"]["depends_on"] == ["strategy_pme_builder"]
+        and by_id["strategy_pme"]["depends_on"] == ["capabilities_summary", "strategy_pme_builder"]
         and by_id["strategy_pme_sensitivity"]["depends_on"]
-        == ["strategy_pme_sensitivity_builder"]
+        == ["capabilities_summary", "strategy_pme_sensitivity_builder"]
         and all(
             by_id[probe_id]["equals"]["status"] == "available"
             and "strategy_lab_session" in by_id[probe_id]["non_null"]
@@ -900,6 +934,7 @@ def check_pme_fixture_resolution():
             return setup_probe_cli(CONTRACTS, probe, save(probe, response))
 
         save("orgs", {"organizations": [{"id": "org_example"}]})
+        save("capabilities_summary", workspace_capabilities(True, False))
         save("sample_portfolio", {"portfolios": [{"portfolio_id": portfolio_id}]})
         lookup_args = args(lookup)
         check(
@@ -1017,6 +1052,8 @@ def check_strategy_demo_resolution():
         (directory / "orgs.json").write_text(json.dumps({
             "organizations": [{"id": "org_other"}, {"id": "org_example"}],
         }), encoding="utf-8")
+        summary_path = directory / "capabilities_summary.json"
+        summary_path.write_text(json.dumps(workspace_capabilities(True, True)), encoding="utf-8")
 
         def args(probe, contracts=CONTRACTS):
             return setup_probe_cli(
@@ -1041,9 +1078,17 @@ def check_strategy_demo_resolution():
             },
             "builder-only date-windows smoke test requests the complete inline demo session",
         )
-        session = {"form": {"selectedRecords": [{"id": manager_id}, {"id": benchmark_id}]}}
+        session = {
+            "domain": "expected-statistics",
+            "form": {"selectedRecords": [{"id": manager_id}, {"id": benchmark_id}]},
+        }
+        builder_response = {
+            **PROBE_ENVELOPE, "status": "available", "domain": "expected-statistics",
+            "strategy_lab_session": session, "coverage": {"status": "available"},
+            "provenance": {**PROBE_ENVELOPE["provenance"], "data_scope": {"kind": "illustrative"}},
+        }
         (directory / f"{builder}.json").write_text(
-            json.dumps({"strategy_lab_session": session}), encoding="utf-8",
+            json.dumps(builder_response), encoding="utf-8",
         )
         smoke_path = directory / f"{smoke}.json"
         full_response = {
@@ -1069,6 +1114,49 @@ def check_strategy_demo_resolution():
             and json.loads(compute_args.stdout) == {"strategy_lab_session": session},
             "expected-statistics compute receives the selected-series session unchanged, never the smoke session",
         )
+        for idd, allocation in ((False, False), (True, False), (False, True), (True, True)):
+            capabilities = workspace_capabilities(idd, allocation)
+            summary_path.write_text(json.dumps(capabilities), encoding="utf-8")
+            allocation_args, idd_args, compute_args = (args(probe) for probe in (builder, smoke, compute))
+            pme = setup_probe_cli(
+                "--validate-mode", CONTRACTS, "gradient-idd-private-markets-pme", "live", summary_path,
+            )
+            health = subprocess.run(
+                [sys.executable, str(HEALTH_MANIFEST_BUILDER), str(CONTRACTS), str(PUBLIC_TOOLS), str(summary_path)],
+                capture_output=True, text=True, encoding="utf-8", check=True,
+            )
+            calls = {row["tool"]: row["probe_id"] for row in json.loads(health.stdout)["calls"]}
+            check(
+                allocation_args.returncode == compute_args.returncode == (0 if allocation else 2)
+                and idd_args.returncode == (0 if idd else 2)
+                and pme.returncode == (0 if idd else 1)
+                and calls.get("get_strategy_lab_session") == (builder if allocation else smoke if idd else None)
+                and (calls.get("get_strategy_lab_expected_statistics") == compute) is allocation,
+                f"workspace access IDD={idd}, Allocation={allocation} controls probe arguments, health and PME",
+            )
+        capabilities = workspace_capabilities(False, False)
+        capabilities["effective_capabilities"]["allocationStrategy"] = True
+        capabilities["capability_access_modes"]["allocationStrategy"] = "illustrative"
+        summary_path.write_text(json.dumps(capabilities), encoding="utf-8")
+        check(
+            args(builder).returncode == 0 and args(smoke).returncode == 2,
+            "illustrative expected-statistics access does not require the paid license or unlock IDD",
+        )
+        capabilities["capability_access_modes"].pop("allocationStrategy")
+        summary_path.write_text(json.dumps(capabilities), encoding="utf-8")
+        split_missing = setup_probe_cli("--validate-connector", CONTRACTS, summary_path)
+        check(
+            split_missing.returncode == 1
+            and "capability_access_modes.allocationStrategy" in split_missing.stdout,
+            "connector contract rejects missing Allocation Strategy metadata rather than treating it as unlicensed",
+        )
+        summary_path.write_text(json.dumps(workspace_capabilities(True, True, "org_other")), encoding="utf-8")
+        wrong_org = args(builder)
+        check(
+            wrong_org.returncode == 1 and "does not match the selected organization" in wrong_org.stdout,
+            "shared builder does not reuse readiness from another organization",
+        )
+        summary_path.write_text(json.dumps(workspace_capabilities(True, True)), encoding="utf-8")
         benchmark_path.write_text(
             json.dumps({"demo_set": {**demo_catalog, "benchmark_series": []}}), encoding="utf-8",
         )

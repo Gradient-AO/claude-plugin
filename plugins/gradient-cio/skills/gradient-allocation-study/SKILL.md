@@ -8,7 +8,7 @@ metadata:
   subject: "strategic allocation"
   output: "allocation study"
   menu_order: "30"
-  modules: "portfolio,research"
+  modules: "portfolio,research,allocationStrategy"
   contracts: "portfolio-construction"
   handoffs: "gradient-decision-ic-memo"
   modes: "total_plan,private_markets,fixed_income,global_public_equity,marketable_alternatives,real_assets"
@@ -43,6 +43,10 @@ Select exactly one mode and set `meta.mode` before validation:
   `${CLAUDE_PLUGIN_ROOT}/shared/contracts/mcp-evidence-and-analytics.md`, and every reference
   named by the selected mode.
 - Resolve the organization, call `get_gradient_capabilities` once and select an existing portfolio.
+- Optional selected-series diagnostics and allocation scenarios use `allocationStrategy` in the
+  selected organization. Check the workspace capability and the tool row for each domain before
+  using a shared session or scenario helper. `strategyLab` does not unlock these domains. Keep
+  the Portfolio Analytics and CMA-based study available without this optional supplement.
 - Capture mandate, policy benchmark, horizon, risk budget and user-supplied constraints.
 - Use only server-returned values. Preserve basis, method, units, dates, coverage, truncation and request IDs.
 - In every mode run the shared Historical standard periods projection before

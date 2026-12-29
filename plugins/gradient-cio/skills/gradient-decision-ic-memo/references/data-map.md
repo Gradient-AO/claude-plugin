@@ -6,10 +6,11 @@ Step 2). Read `module-scope.md` first.
 
 Portfolio questions go to Portfolio Analytics: `list_portfolios`, `get_portfolio_exposure`,
 `get_portfolio_structure`, `get_portfolio_historical_returns`,
-`get_portfolio_attribution`, and `check_portfolio_policy`. Strategy Lab rows are optional and run on selected
-return series: follow the discovery and builder flow in `module-scope.md`; send the selected IDs and any
-required benchmark to the builder, then pass the returned session unchanged. Never pass `portfolio_id`.
-Label the series and date coverage and do not present lab results as the portfolio.
+`get_portfolio_attribution`, and `check_portfolio_policy`. Allocation Strategy (`allocationStrategy`) and
+Investment Due Diligence (`strategyLab`) rows are independent, optional selected-series supplements. Follow
+the capability and builder flow in `module-scope.md`; send the selected IDs and any required benchmark to
+the matching domain, then pass the returned reference or session unchanged. Never pass `portfolio_id`.
+Label the owning workspace, series and date coverage; do not present these results as the portfolio.
 
 ## 0. Context (header)
 
@@ -17,8 +18,8 @@ Label the series and date coverage and do not present lab results as the portfol
 |---|---|---|
 | Organization | `list_organizations` | Ask if more than one and the user hasn't chosen. |
 | Portfolio id and name | `list_portfolios` | Match the user's portfolio by name. Record `data_scope`. |
-| Strategy Lab series | Authorized selected `return_series_ids` | Optional. Discover when supported, otherwise obtain the ID from the selected Strategy Lab workspace. Do not infer it from the portfolio ID. |
-| Capabilities | `get_gradient_capabilities` summary; use a supported scope object only when a matching coverage view applies | Only if a later call fails — preserve tool availability and any matching `scoped_coverage`, and distinguish entitlement from outage in the Not available reason. |
+| Selected return series | Authorized selected `return_series_ids` | Optional. Discover when supported, otherwise obtain the ID from the selected workspace. Do not infer it from the portfolio ID. |
+| Capabilities | `get_gradient_capabilities` summary; use a supported scope object only when a matching coverage view applies | Check in the selected organization before either supplement. Preserve tool availability and any matching `scoped_coverage`, and distinguish entitlement from outage in the Not available reason. |
 
 ## Section → tools
 
@@ -34,12 +35,12 @@ Label the series and date coverage and do not present lab results as the portfol
 | 6.2 | Concentration, diversification | Portfolio Analytics: `get_portfolio_exposure` with `include: [risk_contribution, lookthrough_13f]` plus `get_portfolio_structure`; label 13F issuer evidence as a lagged, long-only estimate | Concentration rows from exposure only; model-derived diversification rows Not available |
 | 7.1 | Expected return, vol, Sharpe, beta | `check_portfolio_policy.return_objective` is `user × policy_targets`; CMA `portfolio_analytics` with supplied policy weights is `cma_implied × policy_targets` | Show both sources side by side with the gap in bp; label the risk-free-rate source; never blend or weight CMA rows locally |
 | 7.1 / 13 | Before/after risk contribution for Allocation Change or Rebalance | Two `get_capital_market_assumptions` `portfolio_analytics` calls using the current and proposed supplied weights | Preserve returned CMA risk, marginal contribution and Euler contribution; never calculate covariance locally |
-| 7.1 | Drawdown, CVaR, probability of meeting objective | Portfolio Analytics source or user report when returned on the same portfolio basis | Not available; do not substitute a Strategy Lab series result |
+| 7.1 | Drawdown, CVaR, probability of meeting objective | Portfolio Analytics source or user report when returned on the same portfolio basis | Not available; do not substitute a selected-series result |
 | 7.3 | Regime overlay | `get_macro_signals` (view `gradient_signal` → `sources.grip.current`); `get_capital_market_assumptions` (regime view) | Regime row Not available |
 | 9 | Liquidity tiers, unfunded, pacing | `check_portfolio_policy.liquidity` plus `get_portfolio_exposure` with `include: [commitment_pacing, liquidity_scorecard]`; preserve included chart items unchanged | User liquidity schedule quoted as a document; else Not available |
 | 10 | Managers: operational diligence | No calls while diligence is paused | `Not assessed — operational diligence paused` |
 | 11 | GIPS / ODD evidence | No calls while diligence is paused | `Not assessed — operational diligence paused` |
-| 13 | Proposed change and impact | Use governed current-policy results and a server-returned proposed-case analysis only when available on the same basis | Optional Strategy Lab comparison only when the user selected a lab return-series basket representing the proposal; label it as a separate lab basis. Otherwise mark proposed policy impacts Not available |
+| 13 | Proposed change and impact | Use governed current-policy results and a server-returned proposed-case analysis only when available on the same basis | Optional Allocation Strategy diagnostics only when the user selected a return-series basket representing the proposal; label it as a separate analytical basis. Otherwise mark proposed policy impacts Not available |
 
 For Section 9, cite `commitments-cashflow.metrics.cashflow_breakeven` only when returned. Preserve its
 cumulative `status`, `period`, and value; never infer breakeven from a positive single-period flow or
@@ -73,5 +74,5 @@ as a substitute for 12 returned month-end observations.
 
 - Never substitute numbers from general knowledge, earlier conversations, or another portfolio.
 - Never present `research_watchlist`, 13F as the portfolio's own holdings.
-- Never use a Portfolio Analytics ID as a Strategy Lab return-series or session ID.
+- Never use a Portfolio Analytics ID as a shared return-series or session ID.
 - Never retry a call more than once; record the error and move on.

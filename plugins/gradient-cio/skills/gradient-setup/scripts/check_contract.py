@@ -43,6 +43,31 @@ def load(p):
 def probe_by_id(contracts, probe_id):
     return next((p for p in contracts["probes"] if p["id"] == probe_id), None)
 
+def capability_is_usable(capabilities, name):
+    return (
+        type(get(capabilities, f"product_entitlements.{name}")) is bool
+        and get(capabilities, f"effective_capabilities.{name}") is True
+        and get(capabilities, f"capability_access_modes.{name}") in ("live", "illustrative")
+    )
+
+def probe_access_blocker(probe, capabilities):
+    required = probe.get("required_capabilities", [])
+    if not required:
+        return None
+    missing = [name for name in required if not capability_is_usable(capabilities, name)]
+    if missing:
+        return "requires usable " + " and ".join(missing) + " access"
+    rows = get(capabilities, "tools")
+    tool = next(
+        (row for row in rows if isinstance(row, dict) and row.get("name") == probe["tool"]),
+        None,
+    ) if isinstance(rows, list) else None
+    if tool is None:
+        return f"{probe['tool']} is not advertised"
+    if tool.get("available") is not True or tool.get("access_mode") not in ("live", "illustrative"):
+        return tool.get("availability_reason") or f"{probe['tool']} has no usable access"
+    return None
+
 def resolve_value(value, contracts, responses_dir, organization_id=None):
     if isinstance(value, dict):
         return {k: resolve_value(v, contracts, responses_dir, organization_id) for k, v in value.items()}
@@ -78,7 +103,9 @@ def resolve_value(value, contracts, responses_dir, organization_id=None):
         if not ok:
             raise ValueError(message)
         return resolve_public_market_example(response)
-    if path == "strategy_lab_session" and dependency.get("equals_args"):
+    if path == "strategy_lab_session" and (
+        dependency.get("equals_args") or dependency.get("required_capabilities")
+    ):
         ok, message = _validate_probe_response(contracts, dependency, response, responses_dir)
         if not ok:
             raise ValueError(message)
@@ -207,6 +234,12 @@ def validate_manifest(contracts, public_tools=None):
             "demo_set_id", "return_series_ids"
         } <= probe.get("args", {}).keys():
             errors.append(f"{probe_id}: never send both demo_set_id and return_series_ids")
+        if "required_capabilities" in probe and (
+            not _unique_names(probe["required_capabilities"])
+            or not probe["required_capabilities"]
+            or "capabilities_summary" not in declared
+        ):
+            errors.append(f"{probe_id}: required_capabilities requires capability names and capabilities_summary")
         equals_args = probe.get("equals_args", {})
         if not isinstance(equals_args, dict) or any(
             not isinstance(path, str) or not path
@@ -269,6 +302,14 @@ def validate_manifest(contracts, public_tools=None):
     return errors
 
 
+def _unique_names(values):
+    return (
+        isinstance(values, list)
+        and all(isinstance(value, str) and value for value in values)
+        and len(values) == len(set(values))
+    )
+
+
 def _validate_mode_requirements(contracts, probes, allowed_tools):
     requirements = contracts.get("mode_requirements")
     if requirements is None:
@@ -296,6 +337,8 @@ def _validate_mode_requirements(contracts, probes, allowed_tools):
                 continue
             required_tools = requirement.get("required_tools")
             required_probe_ids = requirement.get("required_probe_ids")
+            if not _unique_names(requirement.get("required_capabilities", [])):
+                errors.append(f"{label}.required_capabilities must be unique strings")
             if (
                 not isinstance(required_tools, list)
                 or any(not isinstance(tool, str) or not tool for tool in required_tools)
@@ -556,6 +599,17 @@ def resolve_args(argv):
         return 1
     responses_dir = pathlib.Path(argv[4])
     try:
+        if probe.get("required_capabilities"):
+            summary_path = responses_dir / "capabilities_summary.json"
+            if not summary_path.is_file():
+                raise ValueError(f"missing dependency response {summary_path}")
+            capabilities = load(summary_path)
+            selected = resolve_value("<orgs:selected_organization.id>", contracts, responses_dir, organization_id)
+            if get(capabilities, "organization_context.clerk_organization_id") != selected:
+                raise ValueError("capabilities_summary does not match the selected organization")
+            blocker = probe_access_blocker(probe, capabilities)
+            if blocker:
+                raise FixtureNotReady(blocker)
         args = resolve_value(probe["args"], contracts, responses_dir, organization_id)
         if probe["tool"] == "get_strategy_lab_session" and "return_series_ids" in args:
             ids = args["return_series_ids"]
@@ -632,6 +686,17 @@ def validate_connector(argv):
             "effective_capabilities, and capability_access_modes"
         )
         return 1
+    required_paths = contract["required_response_field_paths"].get("get_gradient_capabilities", [])
+    missing_paths = [path for path in required_paths if get(capabilities, path) is MISSING]
+    if missing_paths:
+        print("FAIL connector: capability summary missing " + ", ".join(missing_paths))
+        return 1
+    invalid_entitlements = [
+        capability for capability, entitled in product_entitlements.items() if type(entitled) is not bool
+    ]
+    if invalid_entitlements:
+        print("FAIL connector: product_entitlements must be boolean for " + ", ".join(sorted(invalid_entitlements)))
+        return 1
     required_capabilities = set(product_entitlements) | set(effective_capabilities)
     missing_access_modes = required_capabilities - set(capability_access_modes)
     if missing_access_modes:
@@ -643,7 +708,7 @@ def validate_connector(argv):
     invalid_access_modes = {
         capability: mode
         for capability, mode in capability_access_modes.items()
-        if mode not in {"live", "illustrative", "unavailable"}
+        if mode not in ("live", "illustrative", "unavailable")
     }
     if invalid_access_modes:
         print(
@@ -919,12 +984,11 @@ def validate_mode(argv):
         )
         return 1
     required_probe_ids = requirement.get("required_probe_ids", [])
+    required_capabilities = list(requirement.get("required_capabilities", []))
     if any(probe_by_id(contracts, pid).get("public_market_example_lookup") for pid in required_probe_ids):
-        capability = "publicMarketPortfolios"
-        access = get(capabilities, f"capability_access_modes.{capability}")
-        entitled = get(capabilities, f"product_entitlements.{capability}")
-        effective = get(capabilities, f"effective_capabilities.{capability}")
-        if access not in ("live", "illustrative") or type(entitled) is not bool or effective is not True:
+        required_capabilities.append("publicMarketPortfolios")
+    for capability in required_capabilities:
+        if not capability_is_usable(capabilities, capability):
             print(f"FAIL mode: {skill}.{mode} requires usable {capability} access metadata")
             return 1
     if responses_dir is None:

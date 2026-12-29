@@ -1,8 +1,9 @@
 # Gradient chart data
 
-Portfolio Analytics chart-style evidence is opt-in through `get_portfolio_exposure.include`. Strategy Lab
-is a separate return-series sandbox: never pass a Portfolio Analytics ID to a Strategy Lab tool or present a
-Strategy Lab result as saved-portfolio analytics.
+Portfolio Analytics chart-style evidence is opt-in through `get_portfolio_exposure.include`. Selected-series
+diagnostics belong to Allocation Strategy or Investment Due Diligence; check the owning workspace in
+`module-scope.md`. Never pass a Portfolio Analytics ID as a return-series ID or present a selected-series result
+as saved-portfolio analytics.
 
 1. Read capabilities and confirm `get_portfolio_exposure` is available.
 2. Call `get_portfolio_exposure` with the selected `portfolio_id`, normal exposure filters and only the
@@ -34,8 +35,8 @@ Do not recompute this metric from returned rows, which may be truncated. Commitm
 provide target-band Portfolio Drift.
 
 Use governed Portfolio Analytics policy / CMA evidence for saved-portfolio forward assumptions, or
-`get_strategy_lab_expected_statistics` for a separately selected Strategy Lab return-series session. Never
-present Strategy Lab output as saved-portfolio analytics.
+`get_strategy_lab_expected_statistics` with usable `allocationStrategy` access and a separately selected
+expected-statistics session. Never present that output as saved-portfolio analytics.
 
 To render a returned chart item, put it into the report unchanged:
 

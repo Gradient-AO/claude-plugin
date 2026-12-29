@@ -7,7 +7,7 @@ metadata:
   subject: "investment committee"
   output: "memo"
   menu_order: "10"
-  modules: "portfolio,research,strategyLab,firmFundDiligence"
+  modules: "portfolio,research,allocationStrategy,strategyLab,firmFundDiligence"
   contracts: "decision"
   handoffs: "none"
   version: "0.3.1"
@@ -53,10 +53,13 @@ When a prior governed workflow supplied a
 `${CLAUDE_PLUGIN_ROOT}/shared/contracts/idd-odd-ic-handoff.schema.json` and carry its
 investment evidence and limitations as separately cited inputs.
 
-Portfolio Analytics owns saved-portfolio evidence. Use the optional Strategy
-Lab supplement only with authorized, explicitly selected series and a usable
-server-built session as described in `shared/module-scope.md`. If unavailable,
-omit the supplement and mark the memo Partial; do not fail the memo.
+Portfolio Analytics owns saved-portfolio evidence. Check each optional supplement separately:
+Allocation Strategy (`allocationStrategy`) for expected statistics and relative return;
+Investment Due Diligence (`strategyLab`) for date-window robustness and manager comparison
+on already-selected series. Use only authorized, explicitly selected series and a server-built
+session for the matching domain as described in `shared/module-scope.md`; shared builder access
+alone is insufficient. If a relevant supplement is unavailable, omit its unsupported evidence and
+mark the memo Partial. Do not fail the memo or omit the other workspace's usable evidence.
 Preserve illustrative labels, typed failures, validation, coverage, methods,
 formula versions, bases, currency, periods, and missing reasons.
 Before using `standard_periods`, run the Historical standard periods projection
@@ -78,7 +81,7 @@ Diligence, but while operational diligence is paused render both as **Not
 assessed — operational diligence paused**. Do not route to a paused ODD skill
 or infer findings from investment evidence.
 
-Expected returns are assumptions, not forecasts. Strategy Lab relative return
+Expected returns are assumptions, not forecasts. Allocation Strategy relative return
 is not saved-portfolio attribution. Policy `not_assessed` is never inferred
 from historical risk. Missing subject returns, unfunded commitments, partial
 calendar years, truncation, and incomplete fixed-income aggregates retain
@@ -130,9 +133,9 @@ files.
 
 - Monitoring-only performance/allocation report → `gradient-portfolio-review`.
 - Manager Hire candidate evaluation → `gradient-manager-evaluation` (currently
-  Blocked until selected-series access is restored).
+  on hold because eligible live manager return-series discovery is unavailable).
 
-Only when asked, an Allocation Change/Rebalance based on a real matching
-and commit only after explicit confirmation using its receipt. Never convert a
-saved portfolio ID into a Strategy Lab scenario; illustrative access cannot
-save.
+Only when asked, save an Allocation Change/Rebalance scenario when a live, matching
+Allocation Strategy scenario domain and the write tool are available. Commit only after
+explicit confirmation using its receipt. Never convert a saved portfolio ID into an
+Allocation Strategy scenario; illustrative access cannot save.

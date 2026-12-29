@@ -1,7 +1,7 @@
 {
   "service_version": "0.12.0",
   "compatibility_epoch": 7,
-  "baseline": "source_registry_with_public_market_portfolios",
+  "baseline": "source_registry_with_split_workspace_licensing",
   "advertised_tools": [
     "analyze_strategy_lab_compare",
     "build_strategy_lab_session",
@@ -44,6 +44,7 @@
     "get_strategy_lab_simulation",
     "get_the_read",
     "list_assumption_sets",
+    "list_manager_return_series",
     "list_organizations",
     "list_portfolio_import_runs",
     "list_portfolios",

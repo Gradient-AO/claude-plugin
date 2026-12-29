@@ -51,7 +51,7 @@ fields, and never compare or conflate the two excess values.
 | Macro regime | `get_macro_signals`; `view: gradient_signal`, plus `view: regime_state` when available | Preserve GRIP availability/degradation reasons and returned regime status; context only, never a forecast |
 | Crowding context | `get_macro_signals`; `view: hedge_fund_crowding` | Market context only; never infer the selected managers' positions |
 | Equity look-through | `get_portfolio_exposure`; `include: [lookthrough_13f]`, selected `portfolio_id` | Optional; long-only US-listed subset with lag, short-book and FX caveats |
-| Selected-series diagnostics | `get_strategy_lab_session` with selected `return_series_ids`, then a supported `get_strategy_lab_*` tool with the returned `strategy_lab_session_ref` or complete inline `strategy_lab_session` | Selected-series sandbox; never pass a Portfolio Analytics ID |
+| Selected-series diagnostics | With usable `allocationStrategy`, call `get_strategy_lab_session` with the matching Allocation Strategy domain and selected `return_series_ids`, then pass the returned reference or complete session to its evaluator | Selected-series sandbox; never pass a Portfolio Analytics ID |
 | User documents | IPS, mandate, liquidity schedule, manager report or transition plan | Tag as user documents with date and scope |
 
 ## Fallbacks

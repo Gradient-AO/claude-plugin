@@ -31,8 +31,9 @@ discovery is not available on the public connector**
 Complete readiness requires discovery of an eligible live manager series plus
 successful point reads and benchmark-relative analytics. Working
 `get_return_series`, compare, or relative-return calls for already-known IDs do
-not prove that discovery requirement. An already selected, authorized Strategy
-Lab series can still be usable for standalone selected-series analysis; that
+not prove that discovery requirement. `strategyLab` identifies Investment Due
+Diligence; Allocation Strategy access does not unblock this skill. An already
+selected, authorized series can still be usable for standalone selected-series analysis; that
 does not make this named-manager report available. See
 `${CLAUDE_PLUGIN_ROOT}/shared/module-scope.md` for the distinction. Do not
 substitute illustrative series or call removed discovery, screening, ranking,

@@ -210,9 +210,11 @@ Use JSON block mode. Set:
 - `table` **Forward assumptions and decomposition** with columns `Measure`,
   `Portfolio`, `Policy / reference`, `Basis`, `Source` only when the server
   returns equivalent tabular evidence.
-- Optional `table` **Strategy Lab sandbox** with returned simulation, expected-statistics, relative-return,
+- Optional `table` **Selected-series diagnostics** with returned simulation, expected-statistics, relative-return,
   or date-window robustness results only when `return_series_ids` were selected.
-- Label Strategy Lab content `Selected-series sandbox — not saved-portfolio analytics`.
+- Name the owning workspace: Allocation Strategy for simulation, expected statistics and relative return;
+  Investment Due Diligence for date-window robustness. Label results
+  `Selected-series sandbox — not saved-portfolio analytics`.
 - Add four **Forward context** tiles for GRIP score, GRIP stance, policy expected return and return objective;
   preserve every GRIP availability or degradation reason.
 - Never title this section or any block `Simulated attribution`. No public saved-portfolio simulated
@@ -259,7 +261,7 @@ decision or vote.
   - Performance basis and fee treatment as returned.
   - Historical attribution method and linking as returned.
   - Private-market and Form 13F valuation / filing lags where applicable.
-  - Portfolio Analytics and Strategy Lab are separate analytical scopes.
+  - Selected-series diagnostics are separate from saved-portfolio analytics.
   - AI-assisted monitoring analysis; not investment, legal or compliance advice.
 
 ## Comprehensive delivery gate

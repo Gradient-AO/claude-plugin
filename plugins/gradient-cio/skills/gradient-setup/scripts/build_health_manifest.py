@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from check_contract import probe_access_blocker
+
 MUTATING_TOOLS = frozenset(
     {
         "commit_portfolio_import",
@@ -49,6 +51,8 @@ def build_manifest(
         if isinstance(row, dict) and isinstance(row.get("name"), str)
     }
     probe_by_tool: dict[str, dict[str, Any]] = {}
+    workspace_probe_ids: set[str] = set()
+    workspace_blockers: dict[str, str] = {}
     example_only_tools: set[str] = set()
     for probe in probes:
         if not isinstance(probe, dict):
@@ -56,14 +60,21 @@ def build_manifest(
         tool = probe.get("tool")
         if isinstance(tool, str) and probe.get("set") == "public-market-portfolios":
             example_only_tools.add(tool)
+        if probe.get("required_capabilities"):
+            workspace_probe_ids.add(probe["id"])
         if (
             isinstance(tool, str)
             and tool not in MUTATING_TOOLS
             and probe.get("set") in {"standard", "full"}
             and tool not in probe_by_tool
         ):
-            probe_by_tool[tool] = probe
+            blocker = probe_access_blocker(probe, capabilities)
+            if blocker:
+                workspace_blockers.setdefault(tool, blocker)
+            else:
+                probe_by_tool[tool] = probe
 
+    selected_probes = {probe["id"] for probe in probe_by_tool.values()}
     calls: list[dict[str, Any]] = []
     skips: list[dict[str, str]] = []
     for tool in sorted(str(name) for name in tool_names):
@@ -86,16 +97,20 @@ def build_manifest(
         if probe is None:
             reason = (
                 "optional_example_probe_only" if tool in example_only_tools
-                else "safe_fixture_not_declared"
+                else workspace_blockers.get(tool, "safe_fixture_not_declared")
             )
             skips.append({"tool": tool, "reason": reason})
+            continue
+        dependencies = probe.get("depends_on", [])
+        if (set(dependencies) & workspace_probe_ids) - selected_probes:
+            skips.append({"tool": tool, "reason": "workspace_probe_dependency_not_run"})
             continue
         calls.append(
             {
                 "tool": tool,
                 "probe_id": str(probe["id"]),
                 "args": probe.get("args", {}),
-                "depends_on": probe.get("depends_on", []),
+                "depends_on": dependencies,
             }
         )
     return {

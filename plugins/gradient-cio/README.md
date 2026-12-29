@@ -22,9 +22,9 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 
 | Skill | Produces / routes | Modules |
 |---|---|---|
-| `gradient-portfolio-review` | Create a portfolio monitoring review for a board or committee. Triggers: 'review our total portfolio', 'prepare a quarterly portfolio review', 'monitor portfolio risks'. For a decision memo use gradient-decision-ic-memo. | portfolio,research,strategyLab |
+| `gradient-portfolio-review` | Create a portfolio monitoring review for a board or committee. Triggers: 'review our total portfolio', 'prepare a quarterly portfolio review', 'monitor portfolio risks'. For a decision memo use gradient-decision-ic-memo. | portfolio,research,allocationStrategy,strategyLab |
 | `gradient-portfolio-attribution` | Create single-lane or multi-lane portfolio attribution reports for one saved portfolio. Triggers: 'prepare an attribution report', 'run Brinson analysis', 'show sources of active return', 'compare historical and ex ante attribution'. | portfolio |
-| `gradient-allocation-study` | Create a total-plan or sleeve allocation study. Triggers: 'study our total plan allocation', 'design a sleeve strategy mix', 'build an allocation'. For one-manager fit use gradient-manager-evaluation. | portfolio,research |
+| `gradient-allocation-study` | Create a total-plan or sleeve allocation study. Triggers: 'study our total plan allocation', 'design a sleeve strategy mix', 'build an allocation'. For one-manager fit use gradient-manager-evaluation. | portfolio,research,allocationStrategy |
 | `gradient-liquidity-pacing` | Create a liquidity and commitment-pacing report. Triggers: 'review portfolio liquidity', 'assess commitment pacing', 'test capital-call coverage'. | portfolio |
 | `gradient-portfolio-import` | Create a provider-neutral governed portfolio import with a Gradient UI handoff or exact-preview confirmation in Claude. Triggers: 'import portfolio structure', 'import positions', 'import liquidity terms', 'import pacing plans', 'preview portfolio import'. | portfolio (Requires import scope (`portfolio:import`)) |
 
@@ -39,7 +39,7 @@ Start with `gradient-menu` to browse commands in chat or `gradient-setup` to che
 
 | Skill | Produces / routes | Modules |
 |---|---|---|
-| `gradient-decision-ic-memo` | Create a sourced decision memo for an investment committee. Triggers: 'draft an IC memo', 'prepare an allocation vote', 'write a manager hire memo'. For portfolio monitoring use gradient-portfolio-review. | portfolio,research,strategyLab,firmFundDiligence |
+| `gradient-decision-ic-memo` | Create a sourced decision memo for an investment committee. Triggers: 'draft an IC memo', 'prepare an allocation vote', 'write a manager hire memo'. For portfolio monitoring use gradient-portfolio-review. | portfolio,research,allocationStrategy,strategyLab,firmFundDiligence |
 
 ### Managers
 

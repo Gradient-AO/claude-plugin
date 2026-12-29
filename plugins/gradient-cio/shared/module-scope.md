@@ -1,4 +1,4 @@
-# Portfolio Analytics, Public Market Portfolios and Strategy Lab module scope
+# Portfolio Analytics, Public Market Portfolios, Investment Due Diligence and Allocation Strategy
 
 Keep these modules separate in tool calls, analysis, sources, and report language.
 
@@ -39,21 +39,21 @@ factor and currency exposure, risk contribution, commitment pacing, liquidity, 1
 forward assumptions, and other portfolio-level questions. Request optional sections through
 `get_portfolio_exposure.include`: `factor_currency_exposure`, `risk_contribution`, `commitment_pacing`,
 `liquidity_scorecard`, and `lookthrough_13f`. Included chart-style sections preserve their chart item
-payload, `render_hint`, and chart IDs where applicable. A Portfolio Analytics ID is not a Strategy Lab
+payload, `render_hint`, and chart IDs where applicable. A Portfolio Analytics ID is not a shared
 return-series ID.
 Within `commitment_pacing`, `commitments-cashflow.metrics.cashflow_breakeven` is a governed cumulative
 recovery fact with typed status and period. Preserve it as returned and never infer it from a positive
 single-period flow or truncated rows. The include does not expose target-band Portfolio Drift or the
 saved-portfolio forward relative-return distribution.
 Historical attribution uses governed realized monthly evidence. Governed ex ante attribution uses current
-saved-portfolio cohort weights and persisted expected returns. Strategy Lab outputs do not substitute for
+saved-portfolio cohort weights and persisted expected returns. Selected-series outputs do not substitute for
 either contract.
 
 Every `get_portfolio_historical_returns` call must use a `fields` projection containing `portfolio`,
 `filters`, `coverage`, `display`, and only the requested result sections. Preserve every returned section
 coverage state and missing reason. When `coverage.status` is `partial`, state the coverage gap in the report.
 When any missing reason is `no_subject_returns`, state that the selected portfolio has no subject return
-history and do not substitute benchmark, commitment, or Strategy Lab returns.
+history and do not substitute benchmark, commitment, or selected-series returns.
 When a commitment comparison reports `not_yet_funded`, state that the commitment has no funded return
 history; do not treat it as a zero return or omit the gap. The canonical illustrative history also contains
 partial calendar years 2016 and 2026: label each from its returned `month_count`, `partial`,
@@ -93,7 +93,7 @@ not infer the missing channel from another field or treat a typed not-applicable
 Public Market Portfolios is the caller-owned stock/ETF workspace in the selected organization.
 Discover it with `list_public_market_portfolios`, then use `public_market_portfolio_id` with
 `get_public_market_portfolio` and `get_public_market_portfolio_analytics`. Never substitute a
-Multi-Asset Portfolio Analytics `portfolio_id` or a Strategy Lab `series_id`. Pass the selected
+Multi-Asset Portfolio Analytics `portfolio_id` or a shared Analysis Inputs `series_id`. Pass the selected
 `organization_id` on each Public Market Portfolio call. Brokerage-source metadata describes
 provenance only; this read surface does not connect to a broker or execute orders.
 
@@ -110,40 +110,68 @@ they never advance baselines or acknowledge alerts. `rebalance_proposal` is a hy
 scenario, not an order, trade instruction, tax estimate, or supported leverage analysis.
 Read `shared/contracts/public-market-portfolios.md` for view-specific evidence and coverage rules.
 
-## Strategy Lab
+## Investment Due Diligence, Allocation Strategy and shared Analysis Inputs
 
-Strategy Lab is a standalone sandbox for saved or imported return series and the active lab panel state. It
-does not analyze a saved portfolio merely because a Portfolio Analytics `portfolio_id` is available.
+These are independent licenses. In `product_entitlements`, `effective_capabilities`, and
+`capability_access_modes`, `strategyLab` means **Investment Due Diligence only**.
+`allocationStrategy` means **Allocation Strategy only**. Never infer one from the other or from
+`portfolio`, `research`, a legacy `strategy_lab` name, or an available shared helper. If
+`allocationStrategy` metadata is missing, the connector has not verified the split: report that
+coverage as unverified, not as licensed or unlicensed.
+
+- **Investment Due Diligence (`strategyLab`):** `get_strategy_lab_manager_comparison`
+  (`manager-compare`), `get_strategy_lab_date_window_robustness` (`date-windows`), and
+  `get_strategy_lab_private_markets_pme` (`private-markets-pme`, also requires Portfolio Analytics).
+  `strategyLabFactorLoads` is an additional IDD capability, not a public MCP tool or an
+  Allocation Strategy prerequisite. Named-manager evaluation is still on hold.
+- **Allocation Strategy (`allocationStrategy`):** `get_strategy_lab_expected_statistics`
+  (`expected-statistics`), `get_strategy_lab_relative_return` (`relative-return`),
+  `get_strategy_lab_simulation` (`simulation`), and `get_strategy_lab_diversification`
+  (`diversification`). Use a session from that workspace and domain, even if a legacy tool
+  schema accepts an IDD session.
+- **Shared inputs and helpers:** Either workspace may use authorized return-series inputs and
+  the shared `get_strategy_lab_session` / `build_strategy_lab_session`,
+  `get_strategy_lab_saved_scenarios`, and `save_strategy_lab_scenario` surfaces. Where advertised,
+  `list_manager_return_series` is also a shared input reader, not permission to run the held
+  manager-evaluation workflow. Before a call, verify the requested domain's capability **and**
+  the tool row and installed schema. Use the
+  exact domain when building, listing/loading, or saving. The current public scenario schema
+  supports `simulation` and `relative-return`, both Allocation Strategy. A shared helper's
+  availability does not grant those domains to an IDD-only caller. A scenario save also needs
+  live access, the appropriate write permission, and the tool's confirmation flow.
 
 For live selected-series analysis:
 
-1. Confirm the organization and live Strategy Lab access with `get_gradient_capabilities`.
-   Load the installed `get_return_series` schema. If it advertises organization-owned
-   Strategy Lab series discovery, use its documented inputs to find and verify a series
-   in the selected workspace. The epoch-4 point-read form (`series_kind` and `series_id`)
-   is **not** a list/search of imported Strategy Lab series; it reads a known benchmark,
-   commitment, synthetic or macro series. If the connector only exposes that form, obtain
-   the exact saved series ID from the user's Strategy Lab workspace. Do not treat a
+1. Confirm the organization, the domain's live capability, and the builder/evaluator tool rows
+   with `get_gradient_capabilities`. For separately requested selected-series analysis, use
+   `list_manager_return_series` only when available with live access in the selected organization.
+   If its schema has no organization selector, use it only when the connector's authorization
+   context is bound to that organization. Otherwise obtain the exact saved series ID from the
+   user's Analysis Inputs workspace. The `get_return_series` point-read form (`series_kind` and `series_id`)
+   is **not** a list/search of imported series; it reads a known benchmark, commitment,
+   synthetic or macro series. Do not treat a
    commitment read, a benchmark ID, a name match, or the demo set as discovery of the
    organization's imported returns.
-2. Select an authorized Strategy Lab `series_id`, then call `get_strategy_lab_session`
-   (for example `{"domain":"expected-statistics","return_series_ids":["<selected Strategy Lab series ID>"]}`
-   in the selected organization). For benchmark-relative domains, also supply the
+2. Select an authorized `series_id`, then call `get_strategy_lab_session` with the selected
+   `organization_id` and domain (for example, Allocation Strategy's `expected-statistics` with
+   `return_series_ids`). For benchmark-relative domains, also supply the
    domain-specific benchmark input from the loaded schema. Never include a `portfolio_id`
    for selected-series domains; there is no saved-portfolio bridge.
 3. Check `status`, coverage, and the input IDs/provenance. When the selected inputs
    are usable, pass the returned `strategy_lab_session_ref` to the matching
-   `get_strategy_lab_*` tool in the same organization. If the evaluator does not
+   `get_strategy_lab_*` tool in the same organization and domain. Pass `organization_id` where
+   advertised; otherwise keep the connector's authorization context on the same organization.
+   If the evaluator does not
    advertise references, build with `envelope: "full"`. Pass any complete inline
    `strategy_lab_session` unchanged. Do not send `return_series_ids` with a
    reference or session, or substitute a demo if a live series is unavailable.
 
-For illustrative analysis, discover the named `strategy_lab_core` demo set through
-`get_benchmarks`. For a selected-series computation, pass the advertised `series_id`
+For illustrative analysis, check usable access for the specific workspace and its tool rows, then
+discover the named `strategy_lab_core` demo set through `get_benchmarks`. For a selected-series computation, pass the advertised `series_id`
 values as `return_series_ids`. For a separate builder-only smoke test, pass the advertised `demo_set_id`
 alone; use `envelope: "minimal"` when the installed schema supports it. A legacy
 connector's minimal inline response may not be usable for compute. Never send `demo_set_id` and `return_series_ids`
-together. Do not present those results as organization-owned series. Never describe Strategy Lab results as portfolio
+together. Do not present those results as organization-owned series. Never describe selected-series results as portfolio
 holdings, policy compliance, or realized portfolio performance. Preserve series labels,
 identifiers, source basis and observation dates; a response retrieval date is not a series
 observation date.
@@ -151,13 +179,13 @@ observation date.
 Private-markets PME is a separate builder domain: it resolves an eligible commitment
 with `portfolio_id`, `commitment_id`, and `benchmark_id`, not selected return-series IDs.
 
-If no matching Strategy Lab session or return series exists, keep Strategy Lab analysis optional and write
-`Not available — no Strategy Lab return series selected` where the report template requires a row.
+If no matching session or return series exists, keep selected-series analysis optional and write
+`Not available — no return series selected` where the report template requires a row.
 
 ## Demo-data expectations
 
 Non-entitled organizations may receive governed illustrative access. Portfolio Analytics and Public
-Market Portfolios use distinct canonical examples; Strategy Lab uses the named demo set and its own
+Market Portfolios use distinct canonical examples; the selected-series workflows use the named demo set and its own
 return-series IDs. Do not join any module's demo records to client holdings, managers, or decisions.
 
 For `record_kind: example`, `access_mode: illustrative`, or `provenance.data_scope.kind: illustrative`, use

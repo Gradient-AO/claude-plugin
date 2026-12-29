@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-16",
+  "version": "2026-12-28",
   "minimum_connector_contract": {
     "minimum_service_version": "0.12.0",
     "compatibility_epoch": 4,
@@ -69,10 +69,13 @@
         "contract_identity.compatibility_epoch",
         "effective_capabilities.portfolio",
         "effective_capabilities.strategyLab",
+        "effective_capabilities.allocationStrategy",
         "product_entitlements.portfolio",
         "product_entitlements.strategyLab",
+        "product_entitlements.allocationStrategy",
         "capability_access_modes.portfolio",
         "capability_access_modes.strategyLab",
+        "capability_access_modes.allocationStrategy",
         "tools"
       ],
       "get_macro_signals": [
@@ -294,6 +297,7 @@
     },
     "gradient-idd-private-markets-pme": {
       "live": {
+        "required_capabilities": ["portfolio", "strategyLab"],
         "required_tools": [
           "list_portfolios",
           "get_portfolio_exposure",
@@ -380,14 +384,17 @@
         "effective_capabilities",
         "effective_capabilities.portfolio",
         "effective_capabilities.strategyLab",
+        "effective_capabilities.allocationStrategy",
         "effective_capabilities.firmFundDiligence",
         "product_entitlements",
         "product_entitlements.portfolio",
         "product_entitlements.strategyLab",
+        "product_entitlements.allocationStrategy",
         "product_entitlements.firmFundDiligence",
         "capability_access_modes",
         "capability_access_modes.portfolio",
         "capability_access_modes.strategyLab",
+        "capability_access_modes.allocationStrategy",
         "capability_access_modes.firmFundDiligence",
         "support_policy",
         "tools",
@@ -1546,8 +1553,10 @@
       "id": "strategy_expected_statistics_session",
       "set": "full",
       "tool": "get_strategy_lab_session",
+      "required_capabilities": ["allocationStrategy"],
       "depends_on": [
         "orgs",
+        "capabilities_summary",
         "strategy_benchmarks"
       ],
       "args": {
@@ -1580,7 +1589,9 @@
       "id": "strategy_expected_statistics",
       "set": "full",
       "tool": "get_strategy_lab_expected_statistics",
+      "required_capabilities": ["allocationStrategy"],
       "depends_on": [
+        "capabilities_summary",
         "strategy_expected_statistics_session"
       ],
       "args": {
@@ -1608,8 +1619,10 @@
       "id": "strategy_pme_exposure",
       "set": "optional",
       "tool": "get_portfolio_exposure",
+      "required_capabilities": ["portfolio", "strategyLab"],
       "depends_on": [
         "orgs",
+        "capabilities_summary",
         "sample_portfolio"
       ],
       "args": {
@@ -1635,8 +1648,10 @@
       "id": "strategy_pme_builder",
       "set": "optional",
       "tool": "get_strategy_lab_session",
+      "required_capabilities": ["portfolio", "strategyLab"],
       "depends_on": [
         "orgs",
+        "capabilities_summary",
         "sample_portfolio",
         "strategy_pme_exposure"
       ],
@@ -1679,7 +1694,9 @@
       "id": "strategy_pme",
       "set": "optional",
       "tool": "get_strategy_lab_private_markets_pme",
+      "required_capabilities": ["portfolio", "strategyLab"],
       "depends_on": [
+        "capabilities_summary",
         "strategy_pme_builder"
       ],
       "args": {
@@ -1737,8 +1754,10 @@
       "id": "strategy_pme_sensitivity_builder",
       "set": "optional",
       "tool": "get_strategy_lab_session",
+      "required_capabilities": ["portfolio", "strategyLab"],
       "depends_on": [
         "orgs",
+        "capabilities_summary",
         "sample_portfolio",
         "strategy_pme_exposure"
       ],
@@ -1781,7 +1800,9 @@
       "id": "strategy_pme_sensitivity",
       "set": "optional",
       "tool": "get_strategy_lab_private_markets_pme",
+      "required_capabilities": ["portfolio", "strategyLab"],
       "depends_on": [
+        "capabilities_summary",
         "strategy_pme_sensitivity_builder"
       ],
       "args": {
@@ -1839,8 +1860,10 @@
       "id": "strategy_date_windows_session",
       "set": "full",
       "tool": "get_strategy_lab_session",
+      "required_capabilities": ["strategyLab"],
       "depends_on": [
         "orgs",
+        "capabilities_summary",
         "strategy_benchmarks"
       ],
       "args": {
